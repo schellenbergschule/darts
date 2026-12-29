@@ -12,7 +12,7 @@ class Oche{
   laune(){return this.zwei?Zwei.laune[this.m.am]:this.stimmung}
   flights(){const a=flightVon(this.sp.prof),b=this.zwei?flightVon(this.sp.gegner):'#3b78e0',gleich=this.zwei&&a.m===b.m&&FLIGHTM.find(x=>x[0]===a.m)[2]&&a.f.slice(0,FLIGHTM.find(x=>x[0]===a.m)[2]).join()===b.f.slice(0,FLIGHTM.find(x=>x[0]===a.m)[2]).join();return[a,gleich?(a.f[0]==='#f4f4f0'?'#1b1d22':'#f4f4f0'):b]}
   // Ausbullen: jeder wirft einen Dart aufs Bullseye, der nähere beginnt
-  ausbullen(erst){this.bull={erst,mm:[null,null],zone:[0,0]};this.m.am=erst;this.pfeile=[];this.warte=1.2;this.tafel();this.sp.ruf(`Ausbullen: ${this.werfer()} zuerst`,1.8);Ton.sag('Ausbullen!')}
+  ausbullen(erst){this.bull={erst,mm:[null,null],zone:[0,0]};this.m.am=erst;this.pfeile=[];this.warte=1.2;this.tafel();this.sp.ruf(`Ausbullen: ${this.werfer()} zuerst`,1.8);Ton.sag('Nearest the bull!',{lang:'en-GB'})}
   werfer(){return this.m.am?this.sp.gegner.name:this.sp.prof.name}
   bullWurf(f,t){const B=this.bull,i=this.m.am,d=hyp(f.x,f.y);B.mm[i]=d;B.zone[i]=t.v===50?2:t.n===25?1:0;Ton.jubel(B.zone[i]?.7:.25,1.2);this.sp.ruf(B.zone[i]===2?'Bullseye!':`${Math.round(d)} mm daneben`,1.2);this.warte=1.4;
     const j=1-i;if(B.mm[j]==null)this.naechst='bull';else if(B.zone[0]&&B.zone[0]===B.zone[1])this.naechst='bullneu';else{B.sieger=B.zone[0]!==B.zone[1]?(B.zone[0]>B.zone[1]?0:1):B.mm[0]<=B.mm[1]?0:1;this.naechst='bullende';this.warte=1.7}this.tafel()}
@@ -120,7 +120,7 @@ class Oche{
   pfeil(c,x,y,k,flight,steckt){// von unten gesehen: Spitze im Board, Flight zeigt zum Spieler
     const L=(d)=>[x+d*.16*k,y+d*k],l=(a,b,w,f)=>{const p=L(a),q=L(b);c.strokeStyle=f;c.lineWidth=Math.max(1,w*k);c.beginPath();c.moveTo(...p);c.lineTo(...q);c.stroke()};c.lineCap='butt';
     if(steckt){c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=5*k;c.beginPath();c.moveTo(x,y);c.lineTo(x+24*k,y+46*k);c.stroke()}
-    l(0,9,1.6,'#e6e8ea');l(8,27,5.4,'#7b8288');l(8,27,2.4,'#d5dade');for(let i=10;i<27;i+=3)l(i,i+1,5.4,'#4e555b');l(27,38,2.6,'#15171a');
+    l(0,9,1.6,'#e6e8ea');const B=(BARREL[flight?.barrel]||BARREL.flach).p,bb=(a,b,f,q)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<9;i++){const m=L(8+i*19/8);c.lineTo(m[0]+B[i]*a*k,m[1]-B[i]*a*.16*k)}for(let i=8;i>=0;i--){const m=L(8+i*19/8);c.lineTo(m[0]+B[i]*b*k,m[1]-B[i]*b*.16*k)}c.closePath();c.fill()};bb(-1,1,'#7b8288');bb(-.5,.35,'#d5dade');for(let i=10;i<26.5;i+=3){const q=(i-7.5)/19*8,j=q|0;l(i,i+1,2*(B[j]+(B[Math.min(8,j+1)]-B[j])*(q-j)),'#4e555b')}l(27,38,2.6,'#15171a');
     const[u,v]=L(37),[p,q]=L(53);c.save();c.beginPath();c.moveTo(u,v);c.lineTo(u-9*k,v+7*k);c.lineTo(p-10*k,q);c.lineTo(p+10*k,q);c.lineTo(u+11*k,v+6*k);c.closePath();c.clip();maleFlight(c,flight,u-9.5*k,v,24*k,q-v);c.restore();c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(u,v);c.lineTo(p-1.5*k,q+3*k);c.lineTo(p+1.5*k,q+3*k);c.closePath();c.fill();
   }
 }

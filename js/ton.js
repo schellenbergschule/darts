@@ -61,10 +61,18 @@ const Ton={
     if(ausblenden&&(this.takt||this.quelle)){this.musik.gain.setTargetAtTime(0,c.currentTime,ausblenden/3);this.aus=setTimeout(ende,ausblenden*1000)}else ende();
   },
   // 0..1 innerhalb eines Schlags, damit Fans und Licht im Takt sind
+  beat(){return this.c&&(this.takt||this.quelle)?Math.max(0,(this.c.currentTime-this.t0)*this.bpm/60):-1},
   schlag(){return this.c&&(this.takt||this.quelle)?((this.c.currentTime-this.t0)*this.bpm/60+100)%1:-1},
-  sag(text,{lang='de-DE',rate=1,pitch=1}={}){
+  // Männliche Stimme suchen: am liebsten britisch. Browser verraten das Geschlecht nur über den Namen.
+  mann(){
+    const V=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),gb=v=>/^en[-_]GB/i.test(v.lang);
+    const M=/\b(male|daniel|arthur|oliver|george|ryan|thomas|gordon|aaron|alex|fred|tom|rishi|lee|david|mark|guy|christopher|eric|roger|steffan|andrew|brian|william|liam|connor|james|jamie|nathan|evan|reed|rocko|eddy|grandpa|ralph|noah|ethan|alfie|elliot)\b|x-(rjs|gbb|gbd|iom|iol|tpd)\b/i;
+    const F=/\b(female|kate|serena|martha|stephanie|hazel|susan|libby|sonia|maisie|fiona|flo|sandy|shelley|grandma|samantha|zira|moira|karen|tessa|victoria|allison|ava|jenny|aria|catherine)\b/i;
+    const m=V.filter(v=>M.test(v.name)&&!F.test(v.name)),v=m.find(gb)||m[0];if(v)return{v,sicher:1};
+    const n=V.filter(v=>!F.test(v.name));return{v:n.find(gb)||n[0]||V.find(gb)||V[0],sicher:0}},
+  sag(text,{lang='de-DE',rate=1,pitch=1,mann=0}={}){
     if(!this.an||!this.stimme||!window.speechSynthesis)return;
-    try{const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=rate;u.pitch=pitch;const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith(lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+    try{const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=rate;u.pitch=pitch;const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith(lang))||speechSynthesis.getVoices().find(v=>v.lang.startsWith(lang.slice(0,2)));if(v)u.voice=v;if(mann){const w=this.mann();if(w.v){u.voice=w.v;u.lang=w.v.lang.replace('_','-')}if(!w.sicher)u.pitch=pitch*.6}speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
   },
   async lade(buf){const c=this.ac();if(!c)throw 0;this.datei=await c.decodeAudioData(buf)}
 };
@@ -74,3 +82,5 @@ const Ablage={
   async setz(k,v){try{(await this.db()).transaction('d','readwrite').objectStore('d').put(v,k)}catch(e){}},
   async hol(k){try{const d=await this.db();return await new Promise(ok=>{const r=d.transaction('d').objectStore('d').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()})}catch(e){}}
 };
+// Manche Browser laden die Stimmen erst nach der ersten Anfrage
+try{window.speechSynthesis?.getVoices()}catch(e){}

@@ -2,7 +2,7 @@
 const HAENDE=[['ruhig','Ruhige Hand',.62],['normal','Normal',.9],['zittrig','Zittrige Hand',1.2]];
 const DUELL={leg:{name:'1 Leg',text:'Schnelles Duell',saetze:1,legs:1},drei:{name:'3 Gewinnlegs',text:'Etwa wie in der Kneipe',saetze:1,legs:3},satz2:{name:'2 Gewinnsätze',text:'Ein richtiges Match',saetze:2,legs:3},satz3:{name:'3 Gewinnsätze',text:'Wie eine WM-Runde',saetze:3,legs:3}};
 const ORTE=[['wm','Ally Pally'],['kneipe','Kneipe'],['liga','Premier League'],['tour','Profi-Tour'],['matchplay','Matchplay'],['grandprix','Grand Prix'],['masters','Masters'],['regio','Regionalhalle'],['quali','Qualifikation']];
-const START2={name:'Sam Beispiel',spitz:'Blitz',haut:2,haar:0,frisur:'kappe',shirt:'#1f8fe0',shirt2:'#f4f4f0',muster:'halb',flight:'#1f8fe0',song:'rausch',start:0,flightM:'halb',flightB:'#f4f4f0',flightC:'#f6d743'};
+const START2={name:'Sam Beispiel',spitz:'Blitz',haut:2,haar:0,frisur:'kappe',shirt:'#1f8fe0',shirt2:'#f4f4f0',muster:'halb',flight:'#1f8fe0',song:'rausch',start:0,flightM:'halb',flightB:'#f4f4f0',flightC:'#f6d743',gross:180,dick:100,barrel:'flach'};
 const Zwei={
   // Spieler 2 ist ein Gast oder jemand anderes, der hier angemeldet ist
   laden(){this.o=lies('zwei',{ort:'wm',lang:'drei',walk:true,hand:['normal','normal'],stand:[0,0],namen:'',mit:''});this.gast=lies('spieler2',START2);this.partner()},
@@ -26,7 +26,7 @@ const Zwei={
   start(revanche){
     const o=this.o,l=DUELL[o.lang]||DUELL.drei,ort=ORTE.find(x=>x[0]===o.ort)||ORTE[0];spiel.weg();spiel.zeig('');Ton.ac();
     this.erst=revanche?this.erst^1:0;this.laeufer=0;this.laune=[25,25];
-    const text=ort[0]==='wm'?'Duell im Ally Pally!':ort[0]==='kneipe'?'Duell in der Kneipe!':`Duell: ${ort[1]}!`;
+    const text=ort[0]==='wm'?'A duel at the Ally Pally!':ort[0]==='kneipe'?'A duel at the pub!':`A duel at ${MC.ev[ort[0]]||'the darts arena'}!`;
     spiel.auftrag={zwei:1,halle:ort[0],ort:ort[0]==='kneipe'?'Zum goldenen Anker':'',saetze:l.saetze,legs:l.legs,stufe:'mittel',hand:o.hand.map(h=>(HAENDE.find(x=>x[0]===h)||HAENDE[1])[2]),text,sprich:text};
     o.walk?this.lauf():this.match()},
   lauf(){this.seite(this.laeufer);const A=spiel.auftrag;A.allein=this.laeufer===0;spiel.setzHalle(A.halle,A.ort);spiel.szene=new WalkOn(spiel);spiel.ruf(`${spiel.prof.name} macht sich bereit`,2)},

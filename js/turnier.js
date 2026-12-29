@@ -9,7 +9,14 @@ const GEGNER=[
 const VOR='Arne Bo Callum Dirk Eryk Finn Gareth Hugo Ivo Jasper Kees Lasse Marek Niall Otto Piet Quinn Ruben Stig Theo Ugo Viktor Wim Yannick Zoltan Emma Lena Nora Femke Siobhan'.split(' ');
 const NACH='Ackermoor Brandvoll Cobblewick Drosselhoff Eikenbroek Falkenried Grimsdale Haverkist Jarnholm Kesselbring Lindenau Moorcastle Nachtweg Oosterveld Pfeilmann Quistholm Ravensby Steenwinkel Tannhofer Umbermoor Vosskamp Wintersby Zapfinger Birkelund Dunmorrow Hollerbach Kwiatosz Marchetto Novotrzy Seabright'.split(' ');
 const zufall=n=>Math.random()*n|0,misch=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=zufall(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const nameVon=i=>VOR[i%30]+' '+NACH[(i*7+(i/30|0)*11+3)%30];
+// Ein paar Frauen spielen mit, ungefähr eine unter dreißig. Die übrigen Plätze bekommen Männernamen.
+const VORM=['Anders','Bram','Conor','Dennis','Elias'];
+const vorVon=i=>{const f=i%30-25;return f<0||f===(i/30|0)%5?VOR[i%30]:VORM[f]};
+const nachVon=i=>NACH[(i*7+(i/30|0)*11+3)%30],nameVon=i=>vorVon(i)+' '+nachVon(i);
+// Laufende Karrieren umbenennen. Wer gerade Rivale oder Talent ist, behält den Namen.
+function neueNamen(K){
+  if(K.namen===2)return K;const M={},fest=[K.m?.rivale,K.m?.talent?.n];for(let i=0;i<900;i++){const a=VOR[i%30]+' '+nachVon(i),b=nameVon(i);if(a!==b&&!fest.includes(a))M[a]=b}
+  K=JSON.parse(JSON.stringify(K).replace(new RegExp(`(?:${VOR.slice(25).join('|')}) (?:${NACH.join('|')})`,'g'),n=>M[n]||n));K.namen=2;return K}
 // Wie viel ungenauer die Computergegner je Stufe werfen
 const FAKTOR={leicht:1.9,mittel:1.4,schwer:1.1,legende:.95};
 // Auf „Leicht“ wird sanft begrenzt, damit Kneipe, Regional und Qualifikation spürbar verschieden bleiben
@@ -116,4 +123,4 @@ function terminWeiter(K){// der Rest der Welt spielt mit, dann kommt der nächst
     K.termin=0;K.liga=liste(K).slice(0,8).map(p=>p.id);const wm=K.news.find(n=>n.ev==='wm');if(wm&&!K.liga.includes(wm.c))K.liga[7]=wm.c;const r=rang(K);if(K.karteBis===K.jahr&&r<=64)K.karteBis++;
     K.jahr++;K.wmPlatz=false;K.geld=Math.round(K.geld*.55);for(const w of K.welt){w.g=Math.round(w.g*.55);if(!K.m||K.m.talent?.id!==w.id)w.s=+Math.max(7.2,Math.min(17.5,w.s-.12+(Math.random()-.5)*.7)).toFixed(2)}return'jahr'}
   return'monat'}
-if(typeof module!=='undefined')module.exports={EVENTS,TERMINE,neueKarriere,liste,rang,gesperrt,neuesTurnier,paare,meinGegner,rundeSpielen,meinAbschluss,terminWeiter,champion,format,formatText,rundenName,hatKarte,ligaTabelle,streuung};
+if(typeof module!=='undefined')module.exports={neueNamen,nameVon,EVENTS,TERMINE,neueKarriere,liste,rang,gesperrt,neuesTurnier,paare,meinGegner,rundeSpielen,meinAbschluss,terminWeiter,champion,format,formatText,rundenName,hatKarte,ligaTabelle,streuung};

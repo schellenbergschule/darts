@@ -64,9 +64,10 @@ class Halle{
     this.publikum(c,t,o);this.licht(c,t,o,puls)}
   // Publikum von hinten nach vorn, der Spieler läuft dazwischen
   publikum(c,t,o){const{cam,b,h}=this,schlag=Ton.schlag();
-    let gemalt=!o.spieler;const st=(o.stimmung??30)/100,n=this.fans.length;let j=0;
+    const W=[...(o.wachen||[])].sort((p,q)=>p.z-q.z);let gemalt=!o.spieler;const st=(o.stimmung??30)/100,n=this.fans.length;let j=0;
     for(let i=0;i<n;i++){const f=this.fans[i],dz=cam.z-f.z;
-      if(!gemalt&&f.z>o.spieler.z){this.spieler(c,o.spieler,t);gemalt=true}
+      while(W.length&&f.z>W[0].z){if(!gemalt&&W[0].z>o.spieler.z){this.spieler(c,o.spieler,t,o);gemalt=true}this.wache(c,W.shift())}
+      if(!gemalt&&f.z>o.spieler.z){this.spieler(c,o.spieler,t,o);gemalt=true}
       if(dz<1.15)break;
       if(!f.gang&&this.spar>1&&dz>9&&(j++%this.spar))continue;
       const s=this.f/dz,x=b/2+(f.x-cam.x)*s;if(x<-s||x>b+s)continue;
@@ -78,8 +79,10 @@ class Halle{
       else{const hoch=f.k<.12+st*.75&&(schlag<0?Math.sin(t*1.3+f.p*20)>.2-st:true);c.drawImage(Fans.hinten[f.v][hoch?1:0],x-65*u,y-232*u,130*u,240*u);
         if(f.k<.018&&dz<16){c.fillStyle='#f3efdc';c.fillRect(x-.36*s,y-2.45*s,.72*s,.42*s);c.fillStyle='#b8202a';c.textAlign='center';c.textBaseline='middle';c.font=`800 ${.36*s}px "Saira Extra Condensed",sans-serif`;c.fillText('180',x,y-2.23*s)}}
       c.globalAlpha=1}
-    if(!gemalt)this.spieler(c,o.spieler,t);
+    if(!gemalt)this.spieler(c,o.spieler,t,o);for(const w of W)this.wache(c,w);
   }
+  // Bodyguard: im Lauf von hinten, am Fuß der Treppe dreht er sich zum Publikum
+  wache(c,w){if(this.cam.z-w.z<1)return;const p=this.P(w.x,0,w.z),s=Math.sin(w.geh)*.1;figur(c,p[0],p[1],p[2]*1.06,{haut:HAUT[w.d<0?1:3],haar:HAAR[0],frisur:w.d<0?'glatze':'kurz',shirt:'#15171c',hose:'#15171c',schuhe:'#0b0c0e',lang:1,gross:1.07,dick:1.22,hinten:w.steht?0:1,anzug:w.steht,brille:1,ruecken:'SECURITY',nr:'',schriftF:'#f4f4f0',geh:w.steht?null:w.geh,arme:w.steht?[[[-.33,1.2],[-.03,1.02]],[[.33,1.2],[.03,1.0]]]:[[[-.32,1.2],[-.29,.95+s]],[[.32,1.2],[.29,.95-s]]]})}
   licht(c,t,o,puls){const{cam,b,h}=this,hell=o.hell??1;
     c.globalCompositeOperation='lighter';
     for(let i=0;i<H.lampen;i++){const p=this.P((i-(H.lampen-1)/2)*4,8.7,9);if(cam.z<11)break;const w=(ruhig?0:Math.sin(t*.7+i*1.7)*.28)+(i-(H.lampen-1)/2)*.1,len=h*.8,x2=p[0]+Math.sin(w)*len,y2=p[1]+Math.cos(w)*len,br=h*.09,g=c.createLinearGradient(p[0],p[1],x2,y2),f=T_(i%2?'120,230,60':'30,220,110'),I=hell*(.16+.16*puls);g.addColorStop(0,`rgba(${f},${I})`);g.addColorStop(1,`rgba(${f},0)`);c.fillStyle=g;c.beginPath();c.moveTo(p[0]-3,p[1]);c.lineTo(p[0]+3,p[1]);c.lineTo(x2+br,y2);c.lineTo(x2-br,y2);c.fill();
@@ -101,17 +104,22 @@ class Halle{
     for(let i=0;i<5;i++){const y=h-i*.32,Z=z1+i*.32,G=H.gang,W=H.gangB;this.poly(c,[[G-W,y,Z],[G+W,y,Z],[G+W,y-.32,Z],[G-W,y-.32,Z]],`rgb(14,${88-9*i},${48-5*i})`);if(i<4)this.poly(c,[[G-W,y-.32,Z],[G+W,y-.32,Z],[G+W,y-.32,Z+.32],[G-W,y-.32,Z+.32]],'#1b8449');this.linie(c,[G-W,y,Z],[G+W,y,Z],2,'#b2ffc0')}
     // Matte und Oche
     this.poly(c,[[-.75,h,z0+.1],[.75,h,z0+.1],[.75,h,H.oche],[-.75,h,H.oche]],'#0f1211');this.poly(c,[[-.88,h+.12,H.oche],[.88,h+.12,H.oche],[.88,h,H.oche],[-.88,h,H.oche]],'#f4f4ec');this.linie(c,[-.88,h+.12,H.oche],[.88,h+.12,H.oche],2,'#e2372b');
-    const f=(x,Z,op)=>{const p=this.P(x,h,Z);figur(c,p[0],p[1],p[2]*1.2,op)},tz=ruhig?0:t,sch=Ton.schlag(),bt=sch<0?Math.sin(tz*4):Math.sin(sch*PI*2);
+    const f=(x,Z,op)=>{const p=this.P(x,h,Z);figur(c,p[0],p[1],p[2]*1.2,op)};
     for(const d of[-1,1]){f(d*1.85,1.7,{shirt:'#30363a',lang:1,haut:HAUT[d<0?0:2],haar:HAAR[d<0?2:0],frisur:'kurz',arme:[[[-.3,1.2],[-.26,.94]],[[.3,1.2],[.26,.94]]]});const p=this.P(d*2.75,h,1.8),u=p[2];c.fillStyle='#53605a';c.fillRect(p[0]-.03*u,p[1]-1.3*u,.06*u,1.3*u);c.fillStyle=T_('#062416');c.strokeStyle=T_('#9dffb0');c.lineWidth=Math.max(1,.03*u);c.fillRect(p[0]-.42*u,p[1]-2.15*u,.84*u,.85*u);c.strokeRect(p[0]-.42*u,p[1]-2.15*u,.84*u,.85*u);c.fillStyle='#ffeaa0';c.font=`800 ${.5*u}px "Saira Extra Condensed",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('501',p[0],p[1]-1.7*u)}
     f(4.15,2.2,{shirt:'#16181c',lang:1,haut:HAUT[0],haar:HAAR[5],frisur:'kurz'});
     f(-3.6,2.2,{shirt:'#26357e',hose:'#26357e',lang:1,anzug:1,haut:HAUT[0],haar:HAAR[1],frisur:'kurz',arme:o.mc?[[[-.4,1.5],[-.62,1.85+.03*Math.sin(t*6)]],[[.3,1.24],[.06,1.52]]]:[[[-.31,1.2],[-.27,.93]],[[.3,1.24],[.1,1.4]]],mikro:o.mc?[.04,1.6]:[.09,1.48]});
-    if(H.tanz)[-7.9,-6.7,5.6,6.9].forEach((x,i)=>{const w=bt*(i%2?-1:1);f(x+(o.tanz?.12*w:0),2.3,{shirt:'#f1f1ec',lang:1,schuhe:'#f1f1ec',hose:'#2a3035',pom:1,t:o.tanz?tz:0,geh:o.tanz?w*1.2:0,haut:HAUT[[0,3,1,2][i]],haar:HAAR[[4,0,3,1][i]],frisur:'lang',arme:o.tanz?[[[-.38,1.55+.12*w],[-.45,1.9+.18*w]],[[.38,1.55-.12*w],[.45,1.9-.18*w]]]:RUHE})});
+    if(H.tanz&&o.tanz!=null)Tanz.gruppe(c,this,t,o.tanz,o.abgang);// nur der Walk-On gibt tanz an, sonst sind sie nicht da
     if(o.gegner)f(1.05,4.9,{...o.gegner,hinten:0});
+    this.tische(c,o)}
+  tische(c,o){const h=H.bh;
     for(const d of[-1,1]){const p=this.P(d*1.5,h,5.5),u=p[2],y=p[1]-1.0*u;c.fillStyle='#111614';c.beginPath();c.ellipse(p[0],p[1],.25*u,.06*u,0,0,7);c.fill();c.fillStyle='#8b9791';c.fillRect(p[0]-.03*u,y,.06*u,1.0*u);c.fillStyle='#5b3a20';c.beginPath();c.ellipse(p[0],y+.035*u,.44*u,.13*u,0,0,7);c.fill();c.fillStyle='#a8703f';c.beginPath();c.ellipse(p[0],y,.44*u,.13*u,0,0,7);c.fill();
       if(!(d<0&&o.genommen))for(let i=0;i<3;i++){const yy=y+(-.055+i*.05)*u,x=p[0]-.26*u+i*.03*u;c.lineWidth=.02*u;c.strokeStyle='#e8ebee';c.beginPath();c.moveTo(x,yy);c.lineTo(x+.28*u,yy);c.stroke();maleFlight(c,d<0?flightVon(this.prof):this.flight2||'#3b78e0',x+.27*u,yy-.03*u,.1*u,.06*u)}
       c.fillStyle='rgba(205,240,245,.85)';c.fillRect(p[0]+.26*u,y-.15*u,.08*u,.16*u)}
   }
-  spieler(c,s,t){const p=this.P(s.x,s.y,s.z);figur(c,p[0],p[1],p[2]*1.06,{...kleid(this.prof),hinten:s.vorn?0:1,name:this.prof.name,geh:s.geh,arme:s.arme})}
+  // Wer hinter den Tischen geht, wird von ihnen verdeckt: Tische noch einmal davor malen
+  spieler(c,s,t,o){const p=this.P(s.x,s.y,s.z);figur(c,p[0],p[1],p[2]*1.06,{...kleid(s.wer||this.prof),hinten:s.vorn?0:1,name:(s.wer||this.prof).name,geh:s.geh,arme:s.arme});if(o&&!H.kneipe&&s.y>=H.bh&&s.z<5.5)this.tische(c,o)}
 }
-function kleid(p){return{haut:HAUT[p.haut],haar:HAAR[p.haar],frisur:p.frisur,shirt:p.shirt,shirt2:p.shirt2,muster:p.muster,ruecken:p.ruecken,nr:p.nr,vorn:p.vorn,schrift:p.schrift,schriftF:p.schriftF,schuhe:'#f1f1ec',hose:'#20232b'}}
+function kleid(p){return{haut:HAUT[p.haut],haar:HAAR[p.haar],frisur:p.frisur,shirt:p.shirt,shirt2:p.shirt2,muster:p.muster,ruecken:p.ruecken,nr:p.nr,vorn:p.vorn,schrift:p.schrift,schriftF:p.schriftF,schuhe:'#f1f1ec',hose:'#20232b',...statur(p)}}
+// Größe in cm, Statur in Prozent. Figuren ohne Angabe sind 180 cm groß und normal gebaut.
+const statur=p=>({gross:klemm(+p.gross||180,150,210)/180,dick:klemm(+p.dick||100,75,150)/100});
 const POSEN=[{name:'Arme hoch',a:t=>[[[-.42,1.56],[-.44,1.95+.04*Math.sin(t*12)]],[[.42,1.56],[.44,1.95+.04*Math.sin(t*12)]]]},{name:'Faust',a:t=>[[[-.33,1.2],[-.2,1.02]],[[.36,1.45],[.32,1.8+.13*Math.sin(t*14)]]]},{name:'Lauschen',a:()=>[[[-.44,1.52],[-.15,1.72]],[[.44,1.52],[.15,1.72]]]}];

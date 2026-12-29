@@ -17,7 +17,7 @@ const Konten={
     spiel.weg();Ton.stopp(1);Ton.publikum(0);KONTO='';spiel.auftrag=null;spiel.zeig('anmelden');this.wahl=null;$('streit').hidden=$('holbox').hidden=$('codebox').hidden=$('pinbox').hidden=$('neubox2').hidden=$('loeschbox').hidden=true;$('kontenbox').hidden=false;
     const leer=!this.liste.length;$('anmtext').textContent=leer?'Melde dich an und erstelle deinen Spieler. Jeder bekommt seine eigene Karriere.':'Melde dich an. Jeder spielt seine eigene Karriere.';
     $('konten').replaceChildren(...this.liste.map(k=>{const p=this.profil(k.id),K=this.hol(k.id,'karriere'),b=el('button','konto'),c=document.createElement('canvas'),d=el('div');b.type='button';c.width=220;c.height=240;
-      const x=c.getContext('2d');maleKulisse(x,110,240,150);x.fillStyle='rgba(3,24,14,.45)';x.fillRect(0,0,220,240);figur(x,110,455,225,{...kleid(p),schatten:0});
+      const x=c.getContext('2d');maleKulisse(x,110,240,150);x.fillStyle='rgba(3,24,14,.45)';x.fillRect(0,0,220,240);figur(x,110,455,225,{...kleid(p),gross:1,schatten:0});
       d.append(el('strong','',k.name),el('span','',p.name===k.name?`„${p.spitz}“`:p.name),el('span','',K?`${TERMINE[K.termin].m} ${K.jahr}, Platz ${rang(K)}`:'Noch keine Karriere'));if(k.pin||k.code)d.append(el('span','',[k.pin&&'PIN',k.code&&'Online'].filter(Boolean).join(' · ')));
       b.append(c,d);b.onclick=()=>{Ton.klick();this.waehle(k)};return b}));
     $('neukonto').hidden=this.liste.length>=8;$('neukonto').textContent=leer?'Ersten Spieler anlegen':'Neuer Spieler';$('kontoweg').hidden=leer;$('codelogin').hidden=OHNE_WOLKE},
@@ -36,7 +36,7 @@ const Konten={
     KONTO=id;const z=this.liste.length*3;merke('profil',{...START,name:n,shirt:FARBEN[z%10],shirt2:FARBEN[(z+4)%10],flight:FARBEN[z%10],flightB:FARBEN[(z+4)%10]});this.rein(id,true)},
   waehleWeg(){$('kontenbox').hidden=true;$('loeschbox').hidden=false;$('loeschtext').textContent='Wen möchtest du löschen? Profil und Karriere sind dann weg.';$('loeschliste').replaceChildren(...this.liste.map(k=>{const b=el('button','',k.name);b.onclick=()=>{this.wahl=k;k.pin?this.pin('weg'):this.loeschen()};return b}))},
   loeschen(){$('pinbox').hidden=true;$('loeschbox').hidden=false;const k=this.wahl,hier=()=>{
-      const o=k.alt?'song':'song-'+k.id;Ablage.setz(o,null);for(const x of['profil','karriere','opt','bilanz','spieler2','zwei'])try{localStorage.removeItem(`walkon-${k.id}-${x}`);if(k.alt)localStorage.removeItem('walkon-'+x)}catch(e){}
+      const o=k.alt?'song':'song-'+k.id;Ablage.setz(o,null);Ablage.setz('gesang-'+k.id,null);for(const x of['profil','karriere','opt','bilanz','spieler2','zwei'])try{localStorage.removeItem(`walkon-${k.id}-${x}`);if(k.alt)localStorage.removeItem('walkon-'+x)}catch(e){}
       this.liste=this.liste.filter(x=>x!==k);this.sichern();this.zeigen()},knopf=(t,f,c)=>{const b=el('button',c||'',t);b.onclick=()=>f(b);return b};
     $('loeschtext').textContent=k.code?`${k.name} ist auch online gespeichert. Löschst du nur auf diesem Gerät, holst du ihn mit dem Code ${Wolke.schoen(k.code)} zurück.`:`${k.name} wirklich löschen? Das lässt sich nicht rückgängig machen.`;
     $('loeschliste').replaceChildren(...(k.code?[knopf('Nur auf diesem Gerät',hier),knopf('Auch online löschen',async b=>{b.disabled=true;try{await Wolke.ueberallWeg(k);hier()}catch(e){$('loeschtext').textContent=Wolke.fehler(e);b.disabled=false}},'haupt')]:[knopf('Ja, löschen',hier,'haupt')]))},
@@ -45,7 +45,7 @@ const Konten={
     if(k.code&&!neu){this.lade_=1;spiel.hinweis('Dein Spielstand wird geladen …');await Wolke.ankommen(k);this.lade_=0;spiel.hinweis('')}
     this.start(id,neu);const d=Wolke.offenerStreit;if(d)Wolke.streit(k,d);else if(k.offen)Wolke.schieb();if(k.code)Wolke.zeig(Wolke.status)},
   start(id,neu){
-    KONTO=id;const S=spiel;S.prof=S.haupt=lies('profil',START);S.opt=lies('opt',OPT);S.bilanz=lies('bilanz',BILANZ);Zwei.laden();Karriere.K=null;Karriere.teil='kalender';Karriere.lade();Regal.nachtragen();
+    KONTO=id;const S=spiel;S.prof=S.haupt=lies('profil',START);S.opt=lies('opt',OPT);S.bilanz=lies('bilanz',BILANZ);Zwei.laden();Karriere.K=null;Karriere.teil='kalender';Karriere.lade();Regal.nachtragen();EigenGesang.lade();
     Ton.datei=null;$('dateiinfo').textContent='Die Datei bleibt auf deinem Gerät.';$('datei').value='';S.setzHalle('wm');editor(S.haupt,'profil',START);optionen();
     if(neu){$('edtitel').textContent='Erstelle deinen Spieler';S.zeig('editor')}else S.menue()}
 };

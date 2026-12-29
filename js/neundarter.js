@@ -12,7 +12,7 @@ const Neun={
   zeichne(o,c,b,h,t){
     const F=o.feier;
     if(F.t>1.3){const H0=o.sp.halle,k=H0.cam,alt=H0.prof,P=F.wer?o.sp.gegner:o.sp.prof;if(!F.kam){F.kam=1;Object.assign(k,H.kneipe?{x:.3,y:2,z:9.6}:{x:-.4,y:3.4,z:15.5})}k.z+=((H.kneipe?8.2:11.8)-k.z)*.012;H0.mass(b,h);H0.prof=P;
-      const hoch=ruhig?0:Math.abs(Math.sin(t*6))*.16;H0.zeichne(c,t,{hell:1,stimmung:100,tanz:1,genommen:1,mc:1,gegner:null,spieler:{x:0,y:H.bh+hoch,z:H.kneipe?4.5:5.7,vorn:1,geh:null,arme:POSEN[0].a(t)}});H0.prof=alt}
+      const hoch=ruhig?0:Math.abs(Math.sin(t*6))*.16;H0.zeichne(c,t,{hell:1,stimmung:100,genommen:1,mc:1,gegner:null,spieler:{x:0,y:H.bh+hoch,z:H.kneipe?4.5:5.7,vorn:1,geh:null,arme:POSEN[0].a(t)}});H0.prof=alt}
     const w=Math.max(5,h*.013);for(const q of F.teile){c.save();c.translate(q.x*b,q.y*h);c.rotate(q.r);c.scale(1,Math.cos(q.r*2.3));c.fillStyle=q.f;c.fillRect(-w*q.g,-w*q.g*.45,2*w*q.g,w*q.g*.9);c.restore()}
     if(F.blitz>0&&!ruhig){c.fillStyle=`rgba(255,255,235,${F.blitz*.5})`;c.fillRect(0,0,b,h)}}
 };

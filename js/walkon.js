@@ -1,6 +1,16 @@
+// Der MC spricht Englisch, wie bei den großen Turnieren
+const MC={
+  ev:{regio:'the Regional Open',karte:'the Tour Card Qualifier',tour:'the Pro Tour',masters:'the Spring Masters',matchplay:'the Summer Matchplay',grandprix:'the Autumn Grand Prix',wmq:'the World Championship Qualifier',wm:'the World Darts Championship',liga:'the Premier League of Darts'},
+  runde(r){const n=parseInt(r);return{Finale:'the final',Halbfinale:'the semi-final',Viertelfinale:'the quarter-final',Achtelfinale:'the last sixteen',Entscheidungsspiel:'the deciding match'}[r]||(/^Spieltag/.test(r)?`night ${r.slice(9)}`:n?`round ${n}`:'the next match')},
+  text:(ev,r,ort)=>ort?`Welcome to the pub, ${ort}!`:`This is ${MC.runde(r)} of ${MC.ev[ev]}!`,
+  sag:(t,hoch)=>Ton.sag(t,{lang:'en-GB',rate:.92,pitch:hoch?1.05:.85,mann:1})
+};
 // Der Walk-On: Backstage warten, im Dunkeln aufstellen, vom MC gerufen werden, frei laufen.
 class WalkOn{
   constructor(sp){const A=this.A=sp.auftrag;this.sp=sp;this.halle=sp.halle;this.t=0;this.phase='backstage';this.stimmung=20;this.zeit=H.zeit;this.x=H.gang;this.z=H.ende-1;this.y=0;this.geh=0;this.pose=null;this.letzte=-1;this.gleich=0;this.steh=0;this.serie=0;this.hell=0;this.tuer=0;
+    Tanz.erster=Math.random()*TAENZE.length|0;
+    // Bei den großen Turnieren laufen zwei Bodyguards mit
+    this.wachen=['wm','liga','masters','matchplay','grandprix'].includes(A.halle)?[-1,1].map(d=>({d,x:H.gang+(d<0?-.75:.98),z:this.z+(d<0?1.7:1.4),geh:0,steht:false})):[];
     for(const f of this.halle.fans){f.klatsch=0;f.fertig=0;if(f.selfie)f.selfie=1}
     Ton.stopp();Ton.publikum(.05);$('walkhud').hidden=false;$('hinweis').className='hoch';$('stick').hidden=$('walkknoepfe').hidden=true;this.anzeige();
     sp.hinweis(matchMedia('(pointer:coarse)').matches?'Tippe, um durch die Tür zu gehen':'Klick oder Leertaste: durch die Tür gehen',0);if(A.karriere)this.kabine()}
@@ -18,10 +28,35 @@ class WalkOn{
   plus(v,text){this.stimmung=klemm(this.stimmung+v,0,100);if(text)this.sp.ruf(text,.9)}
   druck(k){
     if(this.phase==='backstage'){if(!this.auf&&this.t>.3){$('kabine').hidden=true;this.auf=1;this.sp.hinweis('');Ton.knall(300,.3,.6,'lowpass');Ton.publikum(.25,1)}return}
+    if(this.phase==='gegner'){if(this.t>.4)this.gegnerFertig();return}
+    if(this.phase==='tisch'&&this.t>.6)this.t=Math.max(this.t,9);
     if(this.phase!=='lauf')return;
     if(k==='klatsch')this.klatsch();
     const i=['1','2','3'].indexOf(k);if(i>=0)this.jubeln(i);
   }
+  // ----- Zuerst läuft der Gegner ein, von allein und kürzer -----
+  gegnerStart(){this.phase='gegner';this.da=false;this.hellG=0;this.laeuft=false;this.x=H.gang;this.z=H.kneipe?9:14;this.y=0;this.wp=0;this.sp.hinweis(this.sp.touch?'Tippen: überspringen':'Klick oder Leertaste: überspringen',0);this.stelle()}
+  stelle(){for(const w of this.wachen){w.x=H.gang+(w.d<0?-.75:.98);w.z=this.z+(w.d<0?1.7:1.4);w.steht=false}this.seite=0}
+  gegnerFertig(){// weiter zu dir: zurück ans Ende des Laufstegs
+    this.phase='dunkel';this.t=0;this.zeile=0;this.da=true;this.x=H.gang;this.z=H.ende-1;this.y=0;this.wp=0;this.geh=0;this.kam=0;this.stelle();Ton.stopp(1);Ton.publikum(.12,1);this.sp.hinweis('')}
+  gegnerTick(dt){
+    const g=this.sp.gegner,z=g.spitz||spitzVon(g.name),Z=[[.5,'Ladies and gentlemen …','Ladies and gentlemen!'],[2.7,this.A.text,this.A.sprich],[5.6,`„${z}“`,'Introducing first: '+z+'!'],[7.9,g.name.toUpperCase()+'!',g.name+'!']],n=Z[this.zeile];
+    if(n&&this.t>n[0]){this.zeile++;const s=this.zeile>2;this.sp.ruf(n[1],2,s);MC.sag(n[2],s);Ton.publikum(.12+.06*this.zeile,.6)}
+    if(this.t<8.4)return;
+    if(!this.laeuft){this.laeuft=true;let h=0;for(const c of g.name)h+=c.charCodeAt(0);Ton.spiel(SONGS[h%4].id);Ton.jubel(.7,2.5);Ton.publikum(.32)}
+    this.hellG=Math.min(1,this.hellG+dt*2.4);
+    if(!this.da){const W=H.kneipe?[[.5,5.3],[1,4.2]]:[[-5,2.75],[.4,2.75],[1.05,4.9]],w=W[this.wp];
+      if(w){const dx=w[0]-this.x,dz=w[1]-this.z,l=hyp(dx,dz),q=3.5*dt;if(l<q)this.wp++;else{this.x+=dx/l*q;this.z+=dz/l*q}this.geh+=dt*9.5;this.y=H.bh*(this.x>H.gang+1.4?1:klemm((4.8-this.z)/1.6,0,1))}
+      else{this.da=true;this.ende_=this.t+1.3;Ton.jubel(.6,1.5)}}
+    this.bewache(dt);if(this.da&&this.t>this.ende_)this.gegnerFertig()}
+  // Sie folgen mit etwas Abstand und bleiben unten an der Treppe stehen
+  // Läuft man am Rand, wechseln beide auf die freie Seite, damit man den Spieler immer sieht
+  bewache(dt){const m=this.x-H.gang,S=this.seite||0;this.seite=S<0?(m<.1?0:-1):S>0?(m>-.4?0:1):m>.35?-1:m<-.65?1:0;
+   for(const w of this.wachen){
+    const oben=this.phase==='gegner'?this.z<5||this.da:this.phase!=='lauf',ab=this.seite<0?(w.d<0?-1.35:-.62):this.seite>0?(w.d<0?1:1.75):w.d<0?-.75:.98,zx=oben?H.gang+w.d*1.1:klemm(this.x+ab,H.gang-1.25,H.gang+1.3),zz=oben?5.75:Math.max(5.75,this.z+(w.d<0?1.7:1.4)),dx=zx-w.x,dz=zz-w.z,l=hyp(dx,dz),q=Math.min(l,Math.min(3.1,l*3.2)*dt);
+    if(l>.03){w.x+=dx/l*q;w.z+=dz/l*q}w.geh=q>.004?w.geh+q*7.5:w.geh*.8;w.steht=oben&&l<.12}}
+  // Die Tänzerinnen gehen erst, wenn beide Spieler eingelaufen sind
+  geheAb(){return!!H.tanz&&!ruhig&&!this.A.allein}
   klatsch(){
     let b=null,bd=1.15;for(const f of this.halle.fans)if(f.gang&&!f.fertig){const d=hyp(f.z-this.z,(Math.abs(f.x-this.x)-1.1)*.8);if(d<bd){bd=d;b=f}}
     if(b){b.fertig=1;b.klatsch=1;this.serie++;this.arm={d:b.d,t:.3};Ton.klatsch();Ton.jubel(.25,.7);this.plus(2.6+Math.min(3,this.serie*.35),this.serie>2?`${this.serie} am Stück!`:'')}
@@ -31,11 +66,13 @@ class WalkOn{
   tick(dt){
     this.t+=dt;const h=this.halle,p=this.sp.prof,E=this.sp.eingabe;
     for(const f of h.fans)if(f.klatsch>0)f.klatsch=Math.max(0,f.klatsch-dt*2.6);
-    if(this.phase==='backstage'){if(this.auf){this.tuer+=dt/1.1;if(this.tuer>1.5){this.phase='dunkel';this.t=0;this.zeile=0}}return}
+    if(this.phase==='backstage'){if(this.auf){this.tuer+=dt/1.1;if(this.tuer>1.5){this.t=0;this.zeile=0;if(this.A.zwei)this.phase='dunkel';else this.gegnerStart()}}return}
+    if(this.phase==='gegner')return this.gegnerTick(dt);
     if(this.phase==='dunkel'){
-      const Z=[[.7,'Meine Damen und Herren …','Meine Damen und Herren!'],[3.4,this.A.text,this.A.sprich],[6.6,`„${p.spitz}“`,'Hier kommt: '+p.spitz+'!'],[9,p.name.toUpperCase()+'!',p.name+'!']];
-      const n=Z[this.zeile];if(n&&this.t>n[0]){this.zeile++;this.sp.ruf(n[1],2.1,this.zeile>2);Ton.sag(n[2],{rate:.95,pitch:this.zeile>2?1.15:.9});Ton.publikum(.12+.12*this.zeile,.6)}
-      if(this.t>9.5){this.phase='lauf';this.t=0;Ton.spiel(p.song);Ton.jubel(1,3);Ton.publikum(.42);$('stick').hidden=$('walkknoepfe').hidden=!this.sp.touch;this.sp.hinweis(this.sp.touch?'Links laufen, rechts abklatschen und jubeln':'Pfeiltasten laufen, Leertaste abklatschen, 1 2 3 jubeln',6)}
+      // Wer als Zweiter kommt, bekommt keine neue Begrüßung mehr
+      const Z=this.A.zwei&&this.A.allein?[[.7,'Ladies and gentlemen …','Ladies and gentlemen!'],[3.4,this.A.text,this.A.sprich],[6.6,`„${p.spitz}“`,'Introducing first: '+p.spitz+'!'],[9,p.name.toUpperCase()+'!',p.name+'!']]:[[.5,'And now …','And now, please welcome!'],[2.7,`„${p.spitz}“`,p.spitz+'!'],[4.9,p.name.toUpperCase()+'!',p.name+'!']];
+      const n=Z[this.zeile],stark=this.zeile>=Z.length-2;if(n&&this.t>n[0]){this.zeile++;this.sp.ruf(n[1],2.1,stark);MC.sag(n[2],stark);Ton.publikum(.16+.12*this.zeile,.6)}
+      if(this.t>Z.at(-1)[0]+.5){this.phase='lauf';this.t=0;Ton.spiel(p.song);Ton.jubel(1,3);Ton.publikum(.42);$('stick').hidden=$('walkknoepfe').hidden=!this.sp.touch;this.sp.hinweis(this.sp.touch?'Links laufen, rechts abklatschen und jubeln':'Pfeiltasten laufen, Leertaste abklatschen, 1 2 3 jubeln',6)}
       return}
     if(this.phase==='lauf'){
       this.hell=Math.min(1,this.hell+dt*2.2);this.zeit-=dt;
@@ -48,22 +85,27 @@ class WalkOn{
       if(this.zeit<0){this.stimmung=Math.max(0,this.stimmung-3*dt);if(!this.mahn){this.mahn=1;this.sp.ruf('Der Caller wird ungeduldig',1.6)}}
       if(this.z<=H.stop+.05){this.phase='treppe';this.t=0;$('stick').hidden=$('walkknoepfe').hidden=true;this.sp.hinweis('');this.x0=this.x;Ton.jubel(.8,2.5)}
     }
+    if(this.phase!=='backstage')this.bewache(dt);
     if(this.phase==='treppe'||this.phase==='tisch'){// die letzten Meter laufen von allein
       const W=H.weg,w=W[this.wp||0];
       if(w){const dx=w[0]-this.x,dz=w[1]-this.z,l=hyp(dx,dz),q=2.5*dt;if(l<q)this.wp=(this.wp||0)+1;else{this.x+=dx/l*q;this.z+=dz/l*q}this.geh+=dt*8;this.y=this.z>4.8?0:this.z<3.2||this.x>H.gang+1.4?H.bh:H.bh*(4.8-this.z)/1.6}
       else if(this.phase==='treppe'){this.phase='tisch';this.t=0;this.geh=0;this.genommen=1;Ton.klick();this.sp.ruf('Pfeile aufgenommen',1.2)}
-      else if(this.t>1.7&&!this.fertig){this.fertig=1;Ton.stopp(2);Ton.publikum(.16,1);if(this.stimmung>=99.5&&this.sp.prof===this.sp.haupt)Regal.gib('show');this.sp.zumOche(this.stimmung)}
+      else if(this.t>(this.geheAb()?5.2:1.7)&&!this.fertig){this.fertig=1;Ton.stopp(2);Ton.publikum(.16,1);if(this.stimmung>=99.5&&this.sp.prof===this.sp.haupt)Regal.gib('show');this.sp.zumOche(this.stimmung)}
     }
     if(this.pose&&(this.pose.t-=dt)<=0)this.pose=null;if(this.arm&&(this.arm.t-=dt)<=0)this.arm=null;this.blitz=Math.max(0,(this.blitz||0)-dt*3);
     Ton.publikum(.26+this.stimmung*.004,.4);this.anzeige();
   }
   zeichne(c,b,h,t){
     if(this.phase==='backstage')return this.backstage(c,b,h,t);
+    if(this.phase==='gegner'){// fester Blick auf die Bühne
+      const k=this.halle.cam;Object.assign(k,H.kneipe?{x:.35,y:2.15,z:10.5}:{x:-2.4,y:4.7,z:17});this.kam=0;this.halle.mass(b,h);const w=Math.sin(this.geh)*.09,g=this.sp.gegner;
+      this.halle.zeichne(c,t,{hell:.12+.88*this.hellG,stimmung:this.laeuft?55:8,wachen:this.laeuft?this.wachen:[],mc:this.t<11,tanz:this.laeuft&&!this.da,gegner:this.da?kleid(g):null,spieler:this.laeuft&&!this.da?{x:this.x,y:this.y,z:this.z,geh:this.geh,wer:g,arme:[[[-.31,1.2],[-.27,.95+w]],this.z>4?[[.42,1.56],[.44,1.93+.05*Math.sin(t*11)]]:[[.31,1.2],[.27,.95-w]]]}:null});return}
     const k=this.halle.cam,auf=this.phase==='treppe'||this.phase==='tisch',m=(a,z)=>mische(a,z,.07);
-    const zx=auf?mische(this.x,0,.45):this.x+H.kamX,zz=auf?Math.max(this.z+4.6,H.kneipe?8.6:10.2):this.z+(H.kneipe?3.7:4.7),zy=H.kneipe?H.kamY:auf?3.9:H.kamY;
+    const weit=this.phase==='tisch'&&this.geheAb();// Kamera zurück, damit man alle vier abgehen sieht
+    const zx=weit?-2.4:auf?mische(this.x,0,.45):this.x+H.kamX,zz=weit?16:auf?Math.max(this.z+4.6,H.kneipe?8.6:10.2):this.z+(H.kneipe?3.7:4.7),zy=H.kneipe?H.kamY:weit?4.7:auf?3.9:H.kamY;
     if(!this.kam){this.kam=1;k.x=zx;k.z=zz;k.y=zy}else{k.x=m(k.x,zx);k.z=m(k.z,zz);k.y=m(k.y,zy)}
     const arme=this.pose?POSEN[this.pose.i].a(t):this.arm?(()=>{const d=this.arm.d,a=[[d*.44,1.42],[d*.78,1.42]];return d<0?[a,RUHE[1]]:[RUHE[0],a]})():(()=>{const w=Math.sin(this.geh)*.09;return[[[-.31,1.2],[-.27,.95+w]],[[.31,1.2],[.27,.95-w]]]})();
-    this.halle.mass(b,h);this.halle.zeichne(c,t,{hell:this.phase==='dunkel'?0:auf?1:this.hell,stimmung:this.phase==='dunkel'?0:this.stimmung,spieler:{x:this.x,y:this.y,z:this.z,geh:this.geh,arme},mc:this.phase==='dunkel'||this.t<3,tanz:!!Ton.takt||!!Ton.quelle,genommen:this.genommen,gegner:this.A.allein?null:kleid(this.sp.gegner)});
+    this.halle.mass(b,h);this.halle.zeichne(c,t,{hell:this.phase==='dunkel'?0:auf?1:this.hell,stimmung:this.phase==='dunkel'?0:this.stimmung,wachen:this.wachen,spieler:{x:this.x,y:this.y,z:this.z,geh:this.geh,arme},mc:this.phase==='dunkel'||this.t<3,tanz:['lauf','treppe'].includes(this.phase),abgang:this.phase==='tisch'&&this.geheAb()?this.t:null,genommen:this.genommen,gegner:this.A.allein?null:kleid(this.sp.gegner)});
     if(this.blitz>0&&!ruhig){c.fillStyle=`rgba(255,255,255,${this.blitz*.7})`;c.fillRect(0,0,b,h)}
   }
   backstage(c,b,h,t){// dunkler Gang, Licht hinter der Tür
@@ -85,7 +127,7 @@ class WalkOn{
   }
 }
 
-const kleid2=g=>({haut:g.haut!=null&&HAUT[g.haut],haar:HAAR[g.haar],frisur:g.frisur,shirt:g.shirt,shirt2:g.shirt2,muster:g.muster});
+const kleid2=g=>({haut:g.haut!=null&&HAUT[g.haut],haar:HAAR[g.haar],frisur:g.frisur,shirt:g.shirt,shirt2:g.shirt2,muster:g.muster,...statur(g)});
 // Nach dem Match über die Seitentreppe zurück hinter die Bühne
 class Abgang{
   constructor(sp,sieg,fertig){Object.assign(this,{sp,sieg,fertig,t:0,x:-1.15,y:H.bh,z:4.75,geh:0,wp:0});sp.halle.cam={x:-3.5,y:3.5,z:12.5};Ton.publikum(sieg?.5:.14);if(sieg){Ton.spiel(sp.prof.song);Ton.jubel(1,3)}}
@@ -93,5 +135,5 @@ class Abgang{
   druck(){if(this.t>.4)this.schluss()}
   schluss(){if(this.aus)return;this.aus=1;this.fertig()}
   tick(dt){this.t+=dt;const w=[[-2.2,2.6],[-8.4,2.4],[-10.3,2.4],[-11.75,1.4]][this.wp];if(!w)return this.schluss();const dx=w[0]-this.x,dz=w[1]-this.z,l=hyp(dx,dz),q=(this.sieg?2.6:2.1)*dt;if(l<q)this.wp++;else{this.x+=dx/l*q;this.z+=dz/l*q}this.geh+=dt*8;this.y=H.bh*klemm((this.x+10.3)/1.8,0,1);if(this.wp>=2)this.y=Math.min(this.y,H.bh)}
-  zeichne(c,b,h,t){const H0=this.sp.halle,k=H0.cam;k.x=mische(k.x,klemm(this.x+1.5,-9,-1),.04);H0.mass(b,h);const w=Math.sin(this.geh)*.09;H0.zeichne(c,t,{hell:1,stimmung:this.sieg?90:12,tanz:this.sieg,genommen:1,gegner:null,spieler:{x:this.x,y:this.y,z:this.z,geh:this.geh,vorn:1,arme:this.sieg?POSEN[0].a(t):[[[-.31,1.18],[-.26,.92+w]],[[.31,1.18],[.26,.92-w]]]}})}
+  zeichne(c,b,h,t){const H0=this.sp.halle,k=H0.cam;k.x=mische(k.x,klemm(this.x+1.5,-9,-1),.04);H0.mass(b,h);const w=Math.sin(this.geh)*.09;H0.zeichne(c,t,{hell:1,stimmung:this.sieg?90:12,genommen:1,gegner:null,spieler:{x:this.x,y:this.y,z:this.z,geh:this.geh,vorn:1,arme:this.sieg?POSEN[0].a(t):[[[-.31,1.18],[-.26,.92+w]],[[.31,1.18],[.26,.92-w]]]}})}
 }
