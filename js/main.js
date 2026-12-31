@@ -14,7 +14,7 @@ const spiel={
   setzHalle(id,ort){const win=id==='wm'||!!Karriere.K&&[10,11,0,1].includes(Karriere.K.termin);if(THEMA!==id||!this.halle||Fans.winter!==win){Fans.winter=win;setzThema(id);this.halle=new(H.kneipe?Kneipe:Halle)(this.prof)}this.halle.prof=this.prof;this.halle.flight2=this.auftrag?.zwei?flightVon(this.gegner):null;this.halle.schild=ort;this.halle.kulisse()},
   einzel(){const g=GEGNER[Math.random()*GEGNER.length|0],l=LAENGEN[this.opt.laenge];this.auftrag={halle:'wm',saetze:l.saetze,legs:l.legs,stufe:this.opt.stufe,gegner:{...g,streu:STUFEN[this.opt.stufe].streu},text:MC.text('wm','1. Runde'),sprich:MC.text('wm','1. Runde')};this.losMatch()},
   losMatch(ohneWalk){this.weg();this.zeig('');const A=this.auftrag;this.gegner=A.gegner;Ton.ac();this.setzHalle(A.halle,A.ort);if(ohneWalk)this.zumOche(25);else this.szene=new WalkOn(this)},
-  zumOche(stimmung){if(this.auftrag.zwei)return Zwei.nachWalk(stimmung);this.weg();const A=this.auftrag;Ton.publikum(H.kneipe?.07:.16*Math.max(.4,H.voll));this.szene=new Oche(this,{saetze:A.saetze,legs:A.legs,stufe:A.stufe,stimmung,regel:A.regel})},
+  zumOche(stimmung){if(this.auftrag.traum)return this.auftrag.traum(stimmung);if(this.auftrag.zwei)return Zwei.nachWalk(stimmung);this.weg();const A=this.auftrag;Ton.publikum(H.kneipe?.07:.16*Math.max(.4,H.voll));this.szene=new Oche(this,{saetze:A.saetze,legs:A.legs,stufe:A.stufe,stimmung,regel:A.regel})},
   training(){this.weg();this.zeig('');Ton.ac();this.szene=new Oche(this,{saetze:1,legs:1,stufe:this.opt.stufe,stimmung:0,training:true})},
   ergTabelle(m,n0,n1){
     const q=i=>{const s=m.stat[i];return s.doppel?`${s.doppelTreffer} von ${s.doppel}`:'keine'};
@@ -22,7 +22,7 @@ const spiel={
     const T=$('ergtab');T.replaceChildren();for(const r of[['',n0,n1],...z]){const tr=T.insertRow();r.forEach((v,i)=>{const d=document.createElement(i&&T.rows.length>1?'td':'th');d.textContent=v;tr.append(d)})}
   },
   matchEnde(m){// erst werten und speichern, dann feiern
-    Ziele.weg();if(this.auftrag.zwei)return Zwei.ende(m);
+    Ziele.weg();if(this.auftrag.woche)return Woche.nachMatch(m);if(this.auftrag.zwei)return Zwei.ende(m);
     const sieg=m.sieger===0,b=this.bilanz;
     b.spiele++;if(sieg)b.siege++;b.s180+=m.stat[0].s180;b.schnitt=Math.max(b.schnitt,m.schnitt(0));b.finish=Math.max(b.finish,m.stat[0].finish);merke('bilanz',b);
     const A=this.auftrag;this.weg();$('nochmal').textContent=A.karriere?(A.extra?'Weiter':'Zum Turnier'):'Neues Match';$('ergmenue').hidden=!!A.karriere;if(A.karriere){$('ergebnis').classList.add('karr');Karriere.nachMatch(m)}else{$('ergtitel').textContent=sieg?'Runde 1 gewonnen!':'Rausgeflogen';$('ergtext').textContent=sieg?`${this.gegner.name} ist raus. Du stehst in Runde 2.`:`${this.gegner.name} steht in Runde 2. Die WM läuft ohne dich weiter.`}

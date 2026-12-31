@@ -7,7 +7,7 @@ const MARKEN=['Brezel-Bernd','Nordlicht Akkus','Schrauben-König','Kaffeehaus Ko
 const SPRUECHE=['Schon wieder du? Such dir doch ein Hobby, das du kannst.','Ich hab mein Hotel schon bis zum Finale gebucht.','Zitterst du, oder ist das der Boden?','Letztes Mal war Glück. Heute zeig ich dir, wie das geht.','Pack deine Pfeile am besten gar nicht erst aus.','Dein Walk-On war gut. Schade, dass danach das Match kommt.'];
 const KOSTEN={kneipe:1,regio:1,karte:1,wmq:1,tour:2,masters:2,matchplay:2,grandprix:2,eigen:2,wm:3,liga:3};
 // Alte Spielstände bekommen die neuen Felder dazu
-function managerFelder(K){K.m={wochen:4,energie:100,w:{score:0,doppel:0,nerven:0,kondi:0},darts:0,trainer:0,raum:false,sponsoren:[],angebote:[],duelle:{},rivale:null,talent:null,talentPause:2,meldung:[],krank:null,gesund:0,extra:null,frage:null,turnier:null,story:null,storyEnde:null,rivalPause:0,besiegt:[],zeitung:null,rangAlt:0,// Wer schon sehr oft gewonnen hat, bekommt gleich stärkere Gegner
+function managerFelder(K){K.m={wochen:4,energie:100,w:{score:0,doppel:0,nerven:0,kondi:0},darts:0,trainer:0,raum:false,sponsoren:[],angebote:[],duelle:{},rivale:null,talent:null,talentPause:2,meldung:[],krank:null,gesund:0,extra:null,frage:null,turnier:null,story:null,storyEnde:null,woche:null,wocheText:'',rivalPause:0,besiegt:[],zeitung:null,rangAlt:0,// Wer schon sehr oft gewonnen hat, bekommt gleich stärkere Gegner
  druck:K.spiele>20&&K.siege/K.spiele>.85?.75:1,...(K.m||{})};K.m.besitz={haus:0,auto:0,halle:0,...(K.m.besitz||{})};K.start??=K.jahr;// Wildcard: auch wer dieses Jahr schon ein Turnier der Profi-Tour gewonnen hat, bekommt sie
   K.wild??=K.titel.some(t=>t.ev==='tour'&&t.jahr===K.jahr);return K}
 const kl=(v,a,b)=>Math.max(a,Math.min(b,v));

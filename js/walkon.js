@@ -69,7 +69,7 @@ class WalkOn{
   tick(dt){
     this.t+=dt;const h=this.halle,p=this.sp.prof,E=this.sp.eingabe;
     for(const f of h.fans)if(f.klatsch>0)f.klatsch=Math.max(0,f.klatsch-dt*2.6);
-    if(this.phase==='backstage'){if(this.auf){this.tuer+=dt/1.1;if(this.tuer>1.5){this.t=0;this.zeile=0;if(this.A.zwei||this.kurz)this.phase='dunkel';else this.gegnerStart()}}return}
+    if(this.phase==='backstage'){if(this.auf){this.tuer+=dt/1.1;if(this.tuer>1.5){this.t=0;this.zeile=0;if(this.A.zwei||this.kurz||this.A.traum)this.phase='dunkel';else this.gegnerStart()}}return}
     if(this.phase==='gegner')return this.gegnerTick(dt);
     if(this.phase==='dunkel'){
       // Wer als Zweiter kommt, bekommt keine neue Begrüßung mehr

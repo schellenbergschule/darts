@@ -1,6 +1,7 @@
 // Das Regal: Pokale, Rekorde und Erfolge. Alles liegt in der Bilanz des Spielers und wird mit dem Code abgeglichen.
 const FACH=[['wm','Darts-WM'],['liga','Premier League'],['masters','Masters'],['matchplay','Matchplay'],['grandprix','Grand Prix'],['tour','Profi-Tour'],['regio','Regional'],['kneipe','Kneipe'],['eigen','Dein Turnier']];
 const ERFOLGE=[
+ ['woche','Bereit für die Kneipe','Schließe die Einführungswoche mit Gerda ab'],
  ['sieg','Aller Anfang','Gewinne dein erstes Match'],['null','Zu null','Gewinne ein Karriere-Match, ohne ein Leg abzugeben'],['s180','Hundertachtzig!','Wirf deine erste 180'],['s180x10','Dauerfeuer','Wirf insgesamt zehn 180er'],
  ['f100','Hohes Finish','Checke 100 oder mehr aus'],['f170','Der große Fisch','Checke 170 aus, höher geht es nicht'],['a60','Solide','Schaffe einen Schnitt von 60 in einem Match'],['a80','Profi-Niveau','Schaffe einen Schnitt von 80 in einem Match'],['a100','Weltklasse','Schaffe einen Schnitt von 100 in einem Match'],['neun','Perfektes Leg','Wirf einen 9-Darter'],
  ['bouncer','Jetzt erst recht','Gewinne ein Match trotz eines Bouncers'],['show','Publikumsliebling','Bring die Halle beim Walk-On auf 100'],['rivale','Offene Rechnung','Schlage deinen Rivalen'],['rechnung','Rechnung beglichen','Gewinne das große Entscheidungsmatch gegen deinen Rivalen'],['talent','Noch nicht so weit','Schlage das junge Talent'],

@@ -66,7 +66,10 @@ function ausblick(K){
     return`${wann} geht es ${ZUM[ev]}. ${dabei?'Du bist dabei!':ev==='wm'?i?'Im November ist die Qualifikation.':'Diesmal schaust du zu.':ev==='liga'?'Dabei sind die besten acht nach der WM.':`Dafür brauchst du Platz 32 oder eine Wildcard, du bist auf Platz ${rang(K)}.`}`}return''}
 const Story={
   person(n){return n==='du'?spiel.haupt:aussehen(0,n)},
-  zeitung(){const K=Karriere.K,m=K.m,Z=m.zeitung,B=$('zeitung'),da=Z?.z===`${K.jahr}-${K.termin}`,v=ausblick(K);B.hidden=!da;if(!da)return;
+  zeitung(){const K=Karriere.K,m=K.m,B=$('zeitung');
+    // Karrieren von früher haben noch keine Zeitung: gleich eine drucken, mit den Nachrichten vom letzten Monat
+    if(m.zeitung?.z!==`${K.jahr}-${K.termin}`){const t=(K.termin+11)%12;macheZeitung(K,{j:K.termin?K.jahr:K.jahr-1,m:TERMINE[t].m,rang:m.rangAlt||rang(K),T:null},spiel.haupt.name);Karriere.sichern()}
+    const Z=m.zeitung,v=ausblick(K);B.hidden=false;
     const k=el('div','kopfzeile'),t=el('div');k.append(el('b','','Das Darts-Blatt'),el('span','',`${TERMINE[K.termin].m} ${K.jahr}`));t.append(el('strong','',Z.kopf),el('p','',Z.text));if(Z.neben)t.append(el('p','neben',`Außerdem: ${Z.neben}`));if(v)t.append(el('p','voraus',v));
     B.replaceChildren(k,t);B.className=Z.bild?'':'ohne';if(Z.bild){const c=el('canvas');c.setAttribute('role','img');c.setAttribute('aria-label',Z.bild==='du'?spiel.haupt.name:Z.bild);Ziele.bild(c,this.person(Z.bild),Z.bild==='du'?'angeber':Z.bild===m.rivale?'frech':charakterVon(Z.bild),'wm');B.append(c)}},
   // Seitenleiste: wo steht die Geschichte?
