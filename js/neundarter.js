@@ -1,7 +1,7 @@
 // Der 9-Darter: Spannung ab dem siebten Dart, danach rastet die Halle aus.
 const Neun={
   // Ist mit den restlichen Darts noch ein Neundarter drin?
-  chance(m,i=m.am){const n=m.legDarts[i];return n>=6&&n<9&&!!weg(m.rest[i],9-n)},
+  chance(m,i=m.am){const n=m.legDarts[i];return m.start[i]===501&&n>=6&&n<9&&!!weg(m.rest[i],9-n)},
   starte(o,wer){o.feier={t:0,wer,teile:[],stufe:0};Gesang.aus();Gesang.warte=9;Ton.publikum(.6,.05);Ton.jubel(1.6,5);o.sp.ruf('9-Darter!',3,1);Ton.sag('Nine darts! The perfect leg! Unbelievable!',{lang:'en-GB',rate:.9,pitch:1.4});$('hud').className='zielt'},
   regen(F,n,kanone){if(ruhig)n=Math.min(n,16);const C=['#ffd957','#fff4c2','#e2372b','#f4f4f0',T_('#1fbf69'),T_('#7be35a')];for(let i=0;i<n&&F.teile.length<460;i++){const s=i%2?1:-1;F.teile.push({...(kanone?{x:.5+s*.52,y:.85,vx:-s*(.15+Math.random()*.55),vy:-.8-Math.random()*.65}:{x:Math.random(),y:-.03,vx:(Math.random()-.5)*.08,vy:.1}),f:C[Math.random()*6|0],r:Math.random()*6,d:(Math.random()-.5)*9,g:.6+Math.random()*.8})}},
   tick(o,dt){

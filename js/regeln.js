@@ -54,16 +54,21 @@ function ratZiel(rest,d){
 }
 
 class Match{
-  constructor({saetze,legs}){
-    Object.assign(this,{saetze,legsProSatz:legs,rest:[501,501],legs:[0,0],sets:[0,0],am:0,legStart:0,satzStart:0,darts:[],anfang:501,legNr:1,legDarts:[0,0],sieger:-1});
+  constructor({saetze,legs,regel}){
+    // Sonderregeln: anderer Start, Doppel zum Anfangen, Uhr pro Dart
+    const R=regel||{};this.start=R.start||[501,501];this.rein=!!R.rein;this.blitz=R.blitz||0;this.drin=[!this.rein,!this.rein];
+    Object.assign(this,{saetze,legsProSatz:legs,rest:[...this.start],legs:[0,0],sets:[0,0],am:0,legStart:0,satzStart:0,darts:[],anfang:this.start[0],legNr:1,legDarts:[0,0],sieger:-1});
     this.stat=[0,1].map(()=>({punkte:0,darts:0,s180:0,s140:0,s100:0,finish:0,bouncer:0,doppel:0,doppelTreffer:0,legs:0}));
   }
-  aufDoppel(i=this.am){const r=this.rest[i];return r===50||(r<=40&&r%2===0)}
+  // Worauf jetzt zielen? Beim Doppel-Start zuerst auf ein Doppel
+  ziel(i=this.am){return this.drin[i]?ratZiel(this.rest[i],3-this.darts.length):{n:20,m:2,v:40}}
+  aufDoppel(i=this.am){if(!this.drin[i])return false;const r=this.rest[i];return r===50||(r<=40&&r%2===0)}
   matchdart(i=this.am){return this.aufDoppel(i)&&this.legs[i]===this.legsProSatz-1&&this.sets[i]===this.saetze-1}
   wirf(t){
     const i=this.am,s=this.stat[i];
     if(this.aufDoppel(i))s.doppel++;
     this.darts.push(t);s.darts++;this.legDarts[i]++;if(t.bounce)s.bouncer++;
+    if(!this.drin[i]){if(t.m===2)this.drin[i]=true;else if(t.v)t={...t,v:0}}
     const r=this.rest[i]-t.v;
     if(r<0||r===1||(r===0&&t.m!==2)){
       s.darts+=3-this.darts.length;this.legDarts[i]+=3-this.darts.length;s.punkte-=this.anfang-this.rest[i];this.rest[i]=this.anfang;
@@ -73,7 +78,7 @@ class Match{
     const p=this.anfang-r;
     if(r===0){
       s.doppelTreffer++;s.finish=Math.max(s.finish,p);if(p===180)s.s180++;
-      const neun=this.legDarts[i]===9;if(neun)s.neun=(s.neun||0)+1;
+      const neun=this.legDarts[i]===9&&this.start[i]===501;if(neun)s.neun=(s.neun||0)+1;
       s.legs++;this.legs[i]++;
       if(this.legs[i]>=this.legsProSatz){this.sets[i]++;
         if(this.sets[i]>=this.saetze){this.sieger=i;return{typ:'match',punkte:p,neun}}
@@ -87,7 +92,7 @@ class Match{
     this.darts=[];
     if(typ==='satz'){this.legs=[0,0];this.satzStart^=1;this.legStart=this.satzStart}
     else if(typ==='leg')this.legStart^=1;
-    if(typ==='satz'||typ==='leg'){this.rest=[501,501];this.legDarts=[0,0];this.am=this.legStart;this.legNr++}
+    if(typ==='satz'||typ==='leg'){this.rest=[...this.start];this.drin=[!this.rein,!this.rein];this.legDarts=[0,0];this.am=this.legStart;this.legNr++}
     else this.am^=1;
     this.anfang=this.rest[this.am];
   }
@@ -97,7 +102,7 @@ function gauss(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u
 // Streuung in Millimetern je Stufe
 const STUFEN={leicht:{name:'Leicht',streu:25,hand:.85},mittel:{name:'Mittel',streu:17,hand:1},schwer:{name:'Schwer',streu:12,hand:1.06},legende:{name:'Legende',streu:8.2,hand:1.12}};
 function computerWurf(m,streu){
-  const w=ratZiel(m.rest[m.am],3-m.darts.length),[x,y]=zielPunkt(w),s=streu*(m.matchdart()?1.15:1);
+  const w=m.ziel(),[x,y]=zielPunkt(w),s=streu*(m.matchdart()?1.15:1);
   return[x+gauss()*s,y+gauss()*s];
 }
 if(typeof module!=='undefined')module.exports={drahtAbstand,prallt,treffer,zielPunkt,weg,ratZiel,Match,STUFEN,computerWurf,kurz};

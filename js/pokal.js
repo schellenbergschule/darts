@@ -17,7 +17,7 @@ function maleWM(c,x,y,u){
   form([[-.15,1.2],[.15,1.2],[.19,1.38],[.1,1.3],[0,1.42],[-.1,1.3],[-.19,1.38]],gold(-.18,.18));form([[-.155,1.17],[.155,1.17],[.155,1.21],[-.155,1.21]],gold(-.16,.16));
   for(const[a,b,r]of[[-.19,1.39,.018],[0,1.43,.02],[.19,1.39,.018]]){c.fillStyle='#fff3b4';c.beginPath();c.arc(X(a),Y(b),r*h,0,7);c.fill()}for(const[a,b,r]of[[-.09,1.235,.017],[0,1.255,.024],[.09,1.235,.017]]){c.fillStyle='#0c6b39';c.beginPath();c.arc(X(a),Y(b),r*h,0,7);c.fill();c.fillStyle='#8dffa2';c.beginPath();c.arc(X(a-.005),Y(b+.006),r*.4*h,0,7);c.fill()}
 }
-const POKALE={kneipe:{f:['#8f8a80','#d9d4c8','#5f5a52'],g:.3,sockel:'#5b3a20'},regio:{f:['#a8622c','#eeb27a','#6b3a17'],g:.38},tour:{f:['#98a3ab','#f3f7f9','#5d6870'],g:.44},masters:{f:['#c99517','#ffeb9a','#86600a'],g:.52},matchplay:{f:['#c99517','#ffeb9a','#86600a'],g:.52,emaille:'#1f6fd0'},grandprix:{f:['#c99517','#ffeb9a','#86600a'],g:.52,emaille:'#c9359a'},liga:{f:['#98a3ab','#f3f7f9','#5d6870'],g:.6,emaille:'#6a3fd6'},wm:{f:['#d29a12','#fff0a8','#8a5f06'],g:.74,emaille:'#127a43'}};
+const POKALE={eigen:{f:['#c99517','#ffeb9a','#86600a'],g:.58,emaille:'#1f9fd0'},kneipe:{f:['#8f8a80','#d9d4c8','#5f5a52'],g:.3,sockel:'#5b3a20'},regio:{f:['#a8622c','#eeb27a','#6b3a17'],g:.38},tour:{f:['#98a3ab','#f3f7f9','#5d6870'],g:.44},masters:{f:['#c99517','#ffeb9a','#86600a'],g:.52},matchplay:{f:['#c99517','#ffeb9a','#86600a'],g:.52,emaille:'#1f6fd0'},grandprix:{f:['#c99517','#ffeb9a','#86600a'],g:.52,emaille:'#c9359a'},liga:{f:['#98a3ab','#f3f7f9','#5d6870'],g:.6,emaille:'#6a3fd6'},wm:{f:['#d29a12','#fff0a8','#8a5f06'],g:.74,emaille:'#127a43'}};
 // x,y = Mitte der Unterkante, u = Pixel pro Meter
 function malePokal(c,x,y,u,ev){
   if(ev==='wm')return maleWM(c,x,y,u);

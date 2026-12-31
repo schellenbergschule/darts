@@ -14,7 +14,7 @@ const spiel={
   setzHalle(id,ort){const win=id==='wm'||!!Karriere.K&&[10,11,0,1].includes(Karriere.K.termin);if(THEMA!==id||!this.halle||Fans.winter!==win){Fans.winter=win;setzThema(id);this.halle=new(H.kneipe?Kneipe:Halle)(this.prof)}this.halle.prof=this.prof;this.halle.flight2=this.auftrag?.zwei?flightVon(this.gegner):null;this.halle.schild=ort;this.halle.kulisse()},
   einzel(){const g=GEGNER[Math.random()*GEGNER.length|0],l=LAENGEN[this.opt.laenge];this.auftrag={halle:'wm',saetze:l.saetze,legs:l.legs,stufe:this.opt.stufe,gegner:{...g,streu:STUFEN[this.opt.stufe].streu},text:MC.text('wm','1. Runde'),sprich:MC.text('wm','1. Runde')};this.losMatch()},
   losMatch(ohneWalk){this.weg();this.zeig('');const A=this.auftrag;this.gegner=A.gegner;Ton.ac();this.setzHalle(A.halle,A.ort);if(ohneWalk)this.zumOche(25);else this.szene=new WalkOn(this)},
-  zumOche(stimmung){if(this.auftrag.zwei)return Zwei.nachWalk(stimmung);this.weg();const A=this.auftrag;Ton.publikum(H.kneipe?.07:.16*Math.max(.4,H.voll));this.szene=new Oche(this,{saetze:A.saetze,legs:A.legs,stufe:A.stufe,stimmung})},
+  zumOche(stimmung){if(this.auftrag.zwei)return Zwei.nachWalk(stimmung);this.weg();const A=this.auftrag;Ton.publikum(H.kneipe?.07:.16*Math.max(.4,H.voll));this.szene=new Oche(this,{saetze:A.saetze,legs:A.legs,stufe:A.stufe,stimmung,regel:A.regel})},
   training(){this.weg();this.zeig('');Ton.ac();this.szene=new Oche(this,{saetze:1,legs:1,stufe:this.opt.stufe,stimmung:0,training:true})},
   ergTabelle(m,n0,n1){
     const q=i=>{const s=m.stat[i];return s.doppel?`${s.doppelTreffer} von ${s.doppel}`:'keine'};
@@ -22,15 +22,15 @@ const spiel={
     const T=$('ergtab');T.replaceChildren();for(const r of[['',n0,n1],...z]){const tr=T.insertRow();r.forEach((v,i)=>{const d=document.createElement(i&&T.rows.length>1?'td':'th');d.textContent=v;tr.append(d)})}
   },
   matchEnde(m){// erst werten und speichern, dann feiern
-    if(this.auftrag.zwei)return Zwei.ende(m);
+    Ziele.weg();if(this.auftrag.zwei)return Zwei.ende(m);
     const sieg=m.sieger===0,b=this.bilanz;
     b.spiele++;if(sieg)b.siege++;b.s180+=m.stat[0].s180;b.schnitt=Math.max(b.schnitt,m.schnitt(0));b.finish=Math.max(b.finish,m.stat[0].finish);merke('bilanz',b);
-    const A=this.auftrag;this.weg();$('nochmal').textContent=A.karriere?'Weiter':'Neues Match';$('ergmenue').hidden=!!A.karriere;if(A.karriere)Karriere.nachMatch(m);else{$('ergtitel').textContent=sieg?'Runde 1 gewonnen!':'Rausgeflogen';$('ergtext').textContent=sieg?`${this.gegner.name} ist raus. Du stehst in Runde 2.`:`${this.gegner.name} steht in Runde 2. Die WM läuft ohne dich weiter.`}
+    const A=this.auftrag;this.weg();$('nochmal').textContent=A.karriere?(A.extra?'Weiter':'Zum Turnier'):'Neues Match';$('ergmenue').hidden=!!A.karriere;if(A.karriere){$('ergebnis').classList.add('karr');Karriere.nachMatch(m)}else{$('ergtitel').textContent=sieg?'Runde 1 gewonnen!':'Rausgeflogen';$('ergtext').textContent=sieg?`${this.gegner.name} ist raus. Du stehst in Runde 2.`:`${this.gegner.name} steht in Runde 2. Die WM läuft ohne dich weiter.`}
     Regal.nachMatch(m,!!A.karriere);
     this.ergTabelle(m,this.prof.name,this.gegner.name);
     const zeig=()=>{this.weg();this.zeig('ergebnis');Ton.publikum(.1,1);if(sieg)Ton.spiel(this.prof.song,1)},K=Karriere.K,tu=A.karriere&&K.turnier;
     if(tu&&tu.fertig&&!quali(tu.ev)&&champion(tu)===0)this.szene=new Siegerehrung(this,{ev:tu.ev,titel:tu.ort||EVENTS[tu.ev].name,geld:preise(tu)[0],jahr:K.jahr},zeig);
-    else if(!H.kneipe)this.szene=new Abgang(this,sieg,zeig);else zeig();
+    else if(!H.kneipe&&!(A.karriere&&!A.show))this.szene=new Abgang(this,sieg,zeig);else zeig();
   }
 };
 // ---------- Editor ----------
@@ -62,7 +62,7 @@ function optionen(){
  C.onpointermove=e=>{const s=o();if(s&&s.zeiger===e.pointerId)s.bewege(e.clientX,e.clientY)};
  C.onpointerup=e=>{const s=o();if(s&&s.zeiger===e.pointerId)s.hoch()};C.onpointercancel=()=>o()?.abbruch();C.oncontextmenu=e=>e.preventDefault();
  const R={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]},rechne=()=>{E.x=E.y=0;for(const k in E.tasten)if(E.tasten[k]&&R[k]){E.x+=R[k][0];E.y+=R[k][1]}};
- onkeydown=e=>{if(!spiel.szene||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(k==='Escape'){if(o()?.ziel)o().abbruch();else $('pause').click();return}if(w()){if(R[k]){E.tasten[k]=1;rechne();e.preventDefault()}else if(!e.repeat&&(k===' '||k==='Enter')&&e.target.tagName!=='BUTTON'){if(!(w().A.karriere&&w().phase==='backstage'))w().druck('klatsch');e.preventDefault()}else if(!e.repeat&&'123'.includes(k))w().druck(k)}else if(ab()&&(k===' '||k==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();ab().druck()}else if(k==='t'&&o()&&!o().training)o().schluck()};
+ onkeydown=e=>{if(!spiel.szene||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(k==='Escape'){if(o()?.ziel)o().abbruch();else $('pause').click();return}if(w()){if(R[k]){E.tasten[k]=1;rechne();e.preventDefault()}else if(!e.repeat&&(k===' '||k==='Enter')&&e.target.tagName!=='BUTTON'){if(!(w().A.karriere&&w().phase==='backstage'))w().druck('klatsch');e.preventDefault()}else if(!e.repeat&&'123'.includes(k))w().druck(k)}else if(ab()&&(k===' '||k==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();ab().druck()}else if((k===' '||k==='Enter')&&o()&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();o().vor()}else if(k==='t'&&o()&&!o().training)o().schluck()};
  onkeyup=e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(E.tasten[k]){E.tasten[k]=0;rechne()}};onblur=()=>{E.tasten={};E.x=E.y=0;o()?.abbruch()};
  const S=$('stick'),K=$('knauf');let sid=null;const zieh=e=>{const r=S.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.38),y=(e.clientY-r.top-r.height/2)/(r.height*.38);const l=hyp(x,y);if(l>1){x/=l;y/=l}E.x=Math.abs(x)<.15?0:x;E.y=Math.abs(y)<.15?0:y;K.style.transform=`translate(${x*38}%,${y*38}%)`};
  S.onpointerdown=e=>{e.preventDefault();sid=e.pointerId;S.setPointerCapture(sid);zieh(e)};S.onpointermove=e=>{if(e.pointerId===sid)zieh(e)};S.onpointerup=S.onpointercancel=()=>{sid=null;E.x=E.y=0;K.style.transform=''};
@@ -95,7 +95,7 @@ function optionen(){
  $('codelogin').onclick=()=>Konten.mitCode();$('codeform').onsubmit=e=>{e.preventDefault();Wolke.mitCode($('ccode').value)};$('geraet').onclick=()=>Wolke.oeffnen();$('codeneu').onclick=()=>Wolke.erstellen();
  $('codekopie').onclick=async()=>{const b=$('codekopie');try{await navigator.clipboard.writeText($('codetext').textContent);b.textContent='Kopiert'}catch(e){b.textContent='Bitte abschreiben'}setTimeout(()=>b.textContent='Code kopieren',2000)};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)Wolke.pruef();else if(Wolke.konto()?.offen)Wolke.schieb()});addEventListener('online',()=>Wolke.konto()?.offen?Wolke.schieb():Wolke.pruef());
- $('regalknopf').onclick=()=>Regal.oeffnen(()=>spiel.menue());$('regalk').onclick=()=>Regal.oeffnen(()=>Karriere.zentrale());$('regalzu').onclick=()=>Regal.nach();addEventListener('resize',()=>{if(!$('regal').hidden)Regal.male()});
+ $('regalknopf').onclick=()=>Regal.oeffnen(()=>spiel.menue());$('regalk').onclick=()=>Regal.oeffnen(()=>Karriere.zentrale());$('regalzu').onclick=()=>Regal.nach();addEventListener('resize',()=>{if(!$('regal').hidden)Regal.male();if(!$('karriere').hidden)Zuhause.male()});
  $('gesangdatei').onchange=e=>{EigenGesang.neu([...e.target.files]);e.target.value=''};$('gesangweg').onclick=()=>{EigenGesang.roh=[];EigenGesang.sichern()};$('gesangmenge').onchange=()=>{EigenGesang.menge=$('gesangmenge').checked;EigenGesang.sichern()};
  $('neukonto').onclick=()=>Konten.neu();$('kontoweg').onclick=()=>Konten.waehleWeg();$('abmelden').onclick=()=>Konten.zeigen();for(const b of document.querySelectorAll('[data-konten]'))b.onclick=()=>Konten.zeigen();
  $('pinform').onsubmit=e=>{e.preventDefault();Konten.pinOk()};$('neuform').onsubmit=e=>{e.preventDefault();Konten.anlegen()};

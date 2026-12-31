@@ -9,6 +9,7 @@ const HALLEN={
  quali:{h:205,s:.35,titel:'QUALIFIKATION',ende:16,breit:14,tanz:0,voll:.22,zeit:16,lampen:4},
  tour:{h:352,titel:'PROFI-TOUR',ende:24,breit:16,tanz:0,voll:.9,zeit:24,lampen:6},
  masters:{h:46,titel:'FRÜHJAHRS-MASTERS'},matchplay:{h:212,titel:'SOMMER-MATCHPLAY'},grandprix:{h:318,titel:'HERBST-GRAND-PRIX'},
+ eigen:{h:200,titel:'DEIN TURNIER'},
  liga:{h:266,titel:'PREMIER LEAGUE'},
  kneipe:{h:30,kneipe:1,titel:'',breit:4.2,eave:3.1,ende:13,gang:0,gangB:.75,bh:0,stop:5.4,oche:3.4,weg:[[-.55,4.9]],kamX:.35,kamY:2.15,zeit:14,tanz:0,voll:1}};
 const H={...GROSS};let THEMA='wm';

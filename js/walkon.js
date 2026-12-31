@@ -2,15 +2,17 @@
 const MC={
   ev:{regio:'the Regional Open',karte:'the Tour Card Qualifier',tour:'the Pro Tour',masters:'the Spring Masters',matchplay:'the Summer Matchplay',grandprix:'the Autumn Grand Prix',wmq:'the World Championship Qualifier',wm:'the World Darts Championship',liga:'the Premier League of Darts'},
   runde(r){const n=parseInt(r);return{Finale:'the final',Halbfinale:'the semi-final',Viertelfinale:'the quarter-final',Achtelfinale:'the last sixteen',Entscheidungsspiel:'the deciding match'}[r]||(/^Spieltag/.test(r)?`night ${r.slice(9)}`:n?`round ${n}`:'the next match')},
-  text:(ev,r,ort)=>ort?`Welcome to the pub, ${ort}!`:`This is ${MC.runde(r)} of ${MC.ev[ev]}!`,
+  text:(ev,r,ort)=>ev==='eigen'?`This is ${MC.runde(r)} of the ${ort}!`:ort?`Welcome to the pub, ${ort}!`:`This is ${MC.runde(r)} of ${MC.ev[ev]}!`,
   sag:(t,hoch)=>Ton.sag(t,{lang:'en-GB',rate:.92,pitch:hoch?1.05:.85,mann:1})
 };
 // Der Walk-On: Backstage warten, im Dunkeln aufstellen, vom MC gerufen werden, frei laufen.
 class WalkOn{
   constructor(sp){const A=this.A=sp.auftrag;this.sp=sp;this.halle=sp.halle;this.t=0;this.phase='backstage';this.stimmung=20;this.zeit=H.zeit;this.x=H.gang;this.z=H.ende-1;this.y=0;this.geh=0;this.pose=null;this.letzte=-1;this.gleich=0;this.steh=0;this.serie=0;this.hell=0;this.tuer=0;
+    // Große Show nur bei Majors und in Finals, sonst ein kurzer Einlauf ab der Mitte des Laufstegs
+    this.kurz=!!A.karriere&&!A.show;this.mal=1;if(this.kurz){this.z=Math.min(this.z,15);this.mal=Math.max(1,(H.ende-6)/(this.z-5));this.zeit=Math.min(this.zeit,14)}
     Tanz.erster=Math.random()*TAENZE.length|0;
     // Bei den großen Turnieren laufen zwei Bodyguards mit
-    this.wachen=['wm','liga','masters','matchplay','grandprix'].includes(A.halle)?[-1,1].map(d=>({d,x:H.gang+(d<0?-.75:.98),z:this.z+(d<0?1.7:1.4),geh:0,steht:false})):[];
+    this.wachen=['wm','liga','masters','matchplay','grandprix','eigen'].includes(A.halle)?[-1,1].map(d=>({d,x:H.gang+(d<0?-.75:.98),z:this.z+(d<0?1.7:1.4),geh:0,steht:false})):[];
     for(const f of this.halle.fans){f.klatsch=0;f.fertig=0;if(f.selfie)f.selfie=1}
     Ton.stopp();Ton.publikum(.05);$('walkhud').hidden=false;$('hinweis').className='hoch';$('stick').hidden=$('walkknoepfe').hidden=true;this.anzeige();
     sp.hinweis(matchMedia('(pointer:coarse)').matches?'Tippe, um durch die Tür zu gehen':'Klick oder Leertaste: durch die Tür gehen',0);if(A.karriere)this.kabine()}
@@ -25,7 +27,8 @@ class WalkOn{
     knopf('Durch die Tür',()=>this.druck('tipp'),'haupt')}
   ende(){$('kabine').hidden=true;$('hinweis').className='';$('walkhud').hidden=true;$('stick').hidden=$('walkknoepfe').hidden=true;this.sp.hinweis('')}
   anzeige(){$('stimmung').style.width=this.stimmung+'%';$('stimmwert').textContent=Math.round(this.stimmung);$('walkzeit').textContent=this.phase==='lauf'?Math.max(0,Math.ceil(this.zeit))+' s':''}
-  plus(v,text){this.stimmung=klemm(this.stimmung+v,0,100);if(text)this.sp.ruf(text,.9)}
+  plus(v,text){if(v>0)v*=this.mal;// kurzer Weg: jeder Fan zählt mehr
+    this.stimmung=klemm(this.stimmung+v,0,100);if(text)this.sp.ruf(text,.9)}
   druck(k){
     if(this.phase==='backstage'){if(!this.auf&&this.t>.3){$('kabine').hidden=true;this.auf=1;this.sp.hinweis('');Ton.knall(300,.3,.6,'lowpass');Ton.publikum(.25,1)}return}
     if(this.phase==='gegner'){if(this.t>.4)this.gegnerFertig();return}
@@ -66,11 +69,11 @@ class WalkOn{
   tick(dt){
     this.t+=dt;const h=this.halle,p=this.sp.prof,E=this.sp.eingabe;
     for(const f of h.fans)if(f.klatsch>0)f.klatsch=Math.max(0,f.klatsch-dt*2.6);
-    if(this.phase==='backstage'){if(this.auf){this.tuer+=dt/1.1;if(this.tuer>1.5){this.t=0;this.zeile=0;if(this.A.zwei)this.phase='dunkel';else this.gegnerStart()}}return}
+    if(this.phase==='backstage'){if(this.auf){this.tuer+=dt/1.1;if(this.tuer>1.5){this.t=0;this.zeile=0;if(this.A.zwei||this.kurz)this.phase='dunkel';else this.gegnerStart()}}return}
     if(this.phase==='gegner')return this.gegnerTick(dt);
     if(this.phase==='dunkel'){
       // Wer als Zweiter kommt, bekommt keine neue Begrüßung mehr
-      const Z=this.A.zwei&&this.A.allein?[[.7,'Ladies and gentlemen …','Ladies and gentlemen!'],[3.4,this.A.text,this.A.sprich],[6.6,`„${p.spitz}“`,'Introducing first: '+p.spitz+'!'],[9,p.name.toUpperCase()+'!',p.name+'!']]:[[.5,'And now …','And now, please welcome!'],[2.7,`„${p.spitz}“`,p.spitz+'!'],[4.9,p.name.toUpperCase()+'!',p.name+'!']];
+      const g=this.sp.gegner,gz=g.spitz||spitzVon(g.name),Z=this.kurz?[[.3,`„${gz}“ wartet schon`,`${gz} is waiting!`],[2.1,`„${p.spitz}“`,'Please welcome: '+p.spitz+'!'],[3.9,p.name.toUpperCase()+'!',p.name+'!']]:this.A.zwei&&this.A.allein?[[.7,'Ladies and gentlemen …','Ladies and gentlemen!'],[3.4,this.A.text,this.A.sprich],[6.6,`„${p.spitz}“`,'Introducing first: '+p.spitz+'!'],[9,p.name.toUpperCase()+'!',p.name+'!']]:[[.5,'And now …',this.A.wer?`And now, ${this.A.wer}!`:'And now, please welcome!'],[2.7,`„${p.spitz}“`,p.spitz+'!'],[4.9,p.name.toUpperCase()+'!',p.name+'!']];
       const n=Z[this.zeile],stark=this.zeile>=Z.length-2;if(n&&this.t>n[0]){this.zeile++;this.sp.ruf(n[1],2.1,stark);MC.sag(n[2],stark);Ton.publikum(.16+.12*this.zeile,.6)}
       if(this.t>Z.at(-1)[0]+.5){this.phase='lauf';this.t=0;Ton.spiel(p.song);Ton.jubel(1,3);Ton.publikum(.42);$('stick').hidden=$('walkknoepfe').hidden=!this.sp.touch;this.sp.hinweis(this.sp.touch?'Links laufen, rechts abklatschen und jubeln':'Pfeiltasten laufen, Leertaste abklatschen, 1 2 3 jubeln',6)}
       return}

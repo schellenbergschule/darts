@@ -32,16 +32,27 @@ const EVENTS={
  regio:{name:'Regionales Turnier',halle:'regio',n:32,rund:5,geld:[0,100,250,500,900,2000],f:{kurz:L(2,3),mittel:L(3,4),echt:L(5,6)},wer:'Nach einem Halbfinale in der Kneipe'},
  karte:{name:'Tourkarten-Qualifikation',halle:'quali',n:32,rund:3,geld:[0,0,0,0],f:{kurz:L(2),mittel:L(4),echt:L(5)},wer:'Nach einem Sieg bei einem regionalen Turnier',preis:'3 Siege bringen die Tourkarte'},
  tour:{name:'Profi-Tour',halle:'tour',n:64,rund:6,geld:[750,1500,3000,5000,7500,10000,15000],f:{kurz:L(2,3),mittel:L(4,5),echt:L(6,7)},wer:'Nur mit Tourkarte',welt:1},
- masters:{name:'Frühjahrs-Masters',halle:'masters',n:32,rund:5,geld:[10000,20000,35000,60000,90000,160000],f:{kurz:L(3,4),mittel:L(6,8),echt:L(10,11)},wer:'Top 32 der Rangliste',welt:1,gross:1},
+ masters:{name:'Frühjahrs-Masters',halle:'masters',n:32,rund:5,geld:[10000,20000,35000,60000,90000,160000],f:{kurz:L(3,4),mittel:L(6,8),echt:L(10,11)},wer:'Top 32 der Rangliste oder Wildcard',welt:1,gross:1},
  matchplay:{name:'Sommer-Matchplay',halle:'matchplay',n:32,rund:5,geld:[10000,20000,35000,60000,90000,200000],f:{kurz:L(3,4),mittel:L(6,8),echt:L(10,13)},wer:'Top 32 der Rangliste',welt:1,gross:1},
  grandprix:{name:'Herbst-Grand-Prix',halle:'grandprix',n:32,rund:5,geld:[10000,20000,35000,60000,90000,150000],f:{kurz:S(1,1,1,2,2),mittel:S(2,2,2,3,3),echt:S(2,3,3,4,5)},wer:'Top 32 der Rangliste',welt:1,gross:1},
  wmq:{name:'WM-Qualifikation',halle:'quali',n:32,rund:3,geld:[0,0,0,0],f:{kurz:L(3),mittel:L(5),echt:L(6)},wer:'Nach einem Sieg bei einem regionalen Turnier',preis:'3 Siege bringen dich zur WM'},
  wm:{name:'Darts-WM',halle:'wm',n:128,rund:7,geld:[15000,25000,35000,60000,100000,200000,400000,1000000],f:{kurz:S(1,1,2,2,2,3,3),mittel:S(2,2,2,3,3,4,5),echt:S(3,3,4,4,5,6,7)},wer:'Top 64 oder Qualifikation',welt:1,gross:1},
+ eigen:{name:'Dein Turnier',halle:'eigen',n:32,rund:5,geld:[10000,20000,35000,60000,100000,250000],f:{kurz:L(3,4),mittel:L(6,8),echt:L(10,12)},wer:'Du bist der Gastgeber',welt:1,gross:1},
  liga:{name:'Premier League',halle:'liga',n:8,rund:9,geld:[60000,65000,70000,80000,110000,110000,170000,350000],f:{kurz:L(3),mittel:L(4,6),echt:L(6,10)},wer:'Die besten acht nach der WM',welt:1,gross:1}};
 const TERMINE=[
- {m:'Januar',e:['karte','tour','regio','kneipe']},{m:'Februar',e:['liga','tour','regio','kneipe']},{m:'März',e:['tour','regio','kneipe']},{m:'April',e:['tour','regio','kneipe']},
- {m:'Mai',e:['masters','tour','regio','kneipe']},{m:'Juni',e:['tour','regio','kneipe']},{m:'Juli',e:['matchplay','tour','regio','kneipe']},{m:'August',e:['karte','tour','regio','kneipe']},
- {m:'September',e:['tour','regio','kneipe']},{m:'Oktober',e:['grandprix','tour','regio','kneipe']},{m:'November',e:['wmq','tour','regio','kneipe']},{m:'Dezember',e:['wm','kneipe']}];
+ {m:'Januar',e:['karte','tour','regio','kneipe']},{m:'Februar',e:['liga','tour','regio','kneipe']},{m:'März',e:['karte','tour','regio','kneipe']},{m:'April',e:['tour','regio','kneipe']},
+ {m:'Mai',e:['masters','karte','tour','regio','kneipe']},{m:'Juni',e:['tour','regio','kneipe']},{m:'Juli',e:['matchplay','tour','regio','kneipe']},{m:'August',e:['karte','tour','regio','kneipe']},
+ {m:'September',e:['tour','regio','kneipe']},{m:'Oktober',e:['grandprix','karte','tour','regio','kneipe']},{m:'November',e:['wmq','tour','regio','kneipe']},{m:'Dezember',e:['wm','kneipe']}];
+// Das eigene Turnier gibt es jeden September, sobald die Arena steht
+const EIGEN_TERMIN=8,eigenes=K=>K.m?.besitz?.halle>1?K.m.turnier:null;
+const eventsJetzt=K=>[...(K.termin===EIGEN_TERMIN&&eigenes(K)?['eigen']:[]),...TERMINE[K.termin].e];
+// Die fünf Majors, in der Reihenfolge des Jahres
+const MAJORS=['liga','masters','matchplay','grandprix','wm'];
+const slamStand=(K,j=K.jahr)=>MAJORS.filter(e=>K.titel.some(t=>t.ev===e&&t.jahr===j));
+const wmTitel=K=>K.titel.filter(t=>t.ev==='wm').length;
+// Wer das Turnier letztes Jahr gewonnen hat, verteidigt jetzt den Titel
+const verteidigt=(K,ev)=>(MAJORS.includes(ev)||ev==='eigen')&&K.titel.some(t=>t.ev===ev&&t.jahr===K.jahr-1);
+const SLAMGELD=1000000,STATUE=5;
 function rundenName(ev,r){
   if(ev==='liga')return r<7?`Spieltag ${r+1}`:r===7?'Halbfinale':'Finale';
   const E=EVENTS[ev],n=E.n>>r;if(ev==='karte'||ev==='wmq')return r===2?'Entscheidungsspiel':`${r+1}. Runde`;
@@ -59,14 +70,16 @@ const rang=K=>1+K.welt.filter(p=>p.g>=K.geld).length;
 const hatKarte=K=>K.karteBis>=K.jahr;
 // null = erlaubt, sonst der Grund
 function gesperrt(K,ev){const r=rang(K),b=K.best;
-  if(ev==='kneipe')return null;
+  if(ev==='kneipe'||ev==='eigen')return null;
   if(ev==='regio')return(b.kneipe||0)>=2||(b.regio!=null)?null:'Erreiche zuerst ein Halbfinale in der Kneipe';
   if(ev==='karte')return hatKarte(K)?'Du hast schon eine Tourkarte':(b.regio||0)>=1?null:'Gewinne zuerst ein Match bei einem regionalen Turnier';
   if(ev==='tour')return hatKarte(K)?null:'Dafür brauchst du die Tourkarte';
   if(ev==='wmq')return r<=64||K.wmPlatz?'Du bist schon direkt für die WM qualifiziert':(b.regio||0)>=1?null:'Gewinne zuerst ein Match bei einem regionalen Turnier';
   if(ev==='wm')return r<=64||K.wmPlatz?null:`Nicht qualifiziert, du bist auf Platz ${r}`;
   if(ev==='liga')return K.liga&&K.liga.includes(0)?null:'Nur die besten acht nach der letzten WM';
-  return r<=32?null:`Nur Top 32, du bist auf Platz ${r}`}
+  return r<=32||K.wild?null:`Nur Top 32 oder mit Wildcard, du bist auf Platz ${r}`}
+// Diese Majors laden Sieger der Profi-Tour ein, auch wenn sie nicht unter den besten 32 sind
+const WILD=['masters','matchplay','grandprix'];
 
 // Gesetzte so verteilen, dass sich die Besten erst spät treffen
 function baum(sortiert){const n=sortiert.length;let o=[0];while(o.length<n/2){const l=o.length*2;o=o.flatMap(x=>[x,l-1-x])}const u=misch(sortiert.slice(n/2));return o.flatMap((x,i)=>[sortiert[x],u[i]])}
@@ -74,11 +87,11 @@ function neuesTurnier(K,ev,mitDir=true){
   const E=EVENTS[ev],du={id:0,n:'',s:13},L0=liste(K).map(p=>p.du?du:p),leute={};let feld;
   if(ev==='liga')feld=misch(K.liga.map(i=>i?K.welt.find(p=>p.id===i):du));
   else if(ev==='wm'){const r=L0.filter(p=>p.id||mitDir),a=r.slice(0,64);let b=misch(r.slice(64).filter(p=>p.id)).slice(0,64);if(mitDir&&!a.includes(du)){b.pop();b.push(du)}feld=baum([...a,...b])}
-  else if(E.gross)feld=baum(L0.filter(p=>p.id||mitDir).slice(0,E.n));
+  else if(E.gross){const f=L0.filter(p=>p.id||mitDir).slice(0,E.n);if(mitDir&&!f.includes(du)){f.pop();f.push(du)}feld=baum(f)}
   else if(ev==='tour'){const w=L0.filter(p=>p.id).slice(0,110),t=misch(w).slice(0,mitDir?63:64);if(mitDir)t.push(du);feld=baum(t.sort((a,b)=>(b.g??K.geld)-(a.g??K.geld)))}
   else{const von={kneipe:[17.5,22],regio:[14.8,19],karte:[13.8,17.2],wmq:[13,16.4]}[ev].map(x=>x-Math.min(2,.1*saisons(K))),n0=zufall(700);feld=baum(misch([...Array(E.n-1)].map((_,i)=>({id:1000+i,n:nameVon(200+(n0+i)%690),s:+(von[0]+Math.random()*(von[1]-von[0])).toFixed(2)})).concat(du)))}
   for(const p of feld)leute[p.id]={n:p.n,s:p.s};
-  return{ev,runde:0,feld:feld.map(p=>p.id),leute,erg:[],siege:0,raus:!mitDir,fertig:false,ort:ev==='kneipe'?KNEIPEN[K.termin]:''}
+  return{ev,runde:0,feld:feld.map(p=>p.id),leute,erg:[],siege:0,raus:!mitDir,fertig:false,ort:ev==='kneipe'?KNEIPEN[K.termin]:ev==='eigen'?eigenes(K).name:''}
 }
 const PLAN=[[[0,7],[1,6],[2,5],[3,4]],[[7,4],[5,3],[6,2],[0,1]],[[1,7],[2,0],[3,6],[4,5]],[[7,5],[6,4],[0,3],[1,2]],[[2,7],[3,1],[4,0],[5,6]],[[7,6],[0,5],[1,4],[2,3]],[[3,7],[4,2],[5,1],[6,0]]];
 function ligaTabelle(T){const t=T.feld.map(id=>({id,sp:0,pkt:0,diff:0}));T.erg.slice(0,7).flat().forEach(([a,b,x,y])=>{const A=t.find(p=>p.id===a),B=t.find(p=>p.id===b);A.sp++;B.sp++;A.diff+=x-y;B.diff+=y-x;(x>y?A:B).pkt+=2});return t.sort((a,b)=>b.pkt-a.pkt||b.diff-a.diff||a.id-b.id)}
@@ -108,19 +121,20 @@ function preise(T){// id -> Preisgeld
 function abschluss(K,T){
   while(!T.fertig)rundeSpielen(K,T);
   const p=preise(T),E=EVENTS[T.ev];if(E.welt)for(const w of K.welt)if(p[w.id])w.g+=p[w.id];
-  const c=champion(T);if(E.gross)K.news.unshift({j:K.jahr,m:TERMINE[K.termin].m,ev:T.ev,c:c||0,n:c?T.leute[c].n:''});K.news.length=Math.min(K.news.length,12);
+  const c=champion(T);if(E.gross)K.news.unshift({j:K.jahr,m:TERMINE[K.termin].m,ev:T.ev,c:c||0,n:c?T.leute[c].n:'',...(T.ev==='eigen'?{ort:T.ort}:{})});if(T.ev==='eigen'){const e=eigenes(K);e.auflage++;e.sieger.unshift({jahr:K.jahr,n:c?T.leute[c].n:'',du:c?0:1});e.sieger.length=Math.min(e.sieger.length,12)}K.news.length=Math.min(K.news.length,12);
   return p}
 function meinAbschluss(K,T){// einmal pro Turnier, liefert die Zusammenfassung
   const p=abschluss(K,T),ev=T.ev,g=p[0]||0;K.geld+=g;K.konto+=g;K.best[ev]=Math.max(K.best[ev]??0,T.siege);
   const z={geld:g,titel:champion(T)===0,karte:false,wm:false};
   if(ev==='karte'&&!T.raus){K.karteBis=K.jahr+1;z.karte=true}if(ev==='wmq'&&!T.raus){K.wmPlatz=true;z.wm=true}
-  if(z.titel)K.titel.push({ev,jahr:K.jahr,ort:T.ort});K.gespielt=ev;T.zus=z;return z}
+  if(WILD.includes(ev)&&rang({...K,geld:K.geld-g})>32&&K.wild)K.wild=false;if(z.titel&&ev==='tour'&&!K.wild&&rang(K)>32){K.wild=true;z.wild=true}
+  if(z.titel&&verteidigt(K,ev)){z.verteidigt=Math.round(EVENTS[ev].geld.at(-1)/2);K.konto+=z.verteidigt}
+  const slamVor=slamStand(K).length,wmVor=wmTitel(K);if(z.titel)K.titel.push({ev,jahr:K.jahr,ort:T.ort});if(slamVor<5&&slamStand(K).length===5){z.slam=SLAMGELD;K.konto+=SLAMGELD;K.slams=[...(K.slams||[]),K.jahr]}if(wmVor<STATUE&&wmTitel(K)>=STATUE)z.statue=true;K.gespielt=ev;T.zus=z;return z}
 function terminWeiter(K){// der Rest der Welt spielt mit, dann kommt der nächste Monat
-  const t=TERMINE[K.termin];
-  for(const ev of t.e)if(EVENTS[ev].welt&&ev!==K.gespielt){if(ev==='liga'&&!K.liga)continue;const T=neuesTurnier(ev==='liga'?{...K,liga:K.liga.map((id,i)=>id||(K.welt.find(p=>!K.liga.includes(p.id)).id))}:K,ev,false);abschluss(K,T)}
+  for(const ev of eventsJetzt(K))if(EVENTS[ev].welt&&ev!==K.gespielt){if(ev==='liga'&&!K.liga)continue;const T=neuesTurnier(ev==='liga'?{...K,liga:K.liga.map((id,i)=>id||(K.welt.find(p=>!K.liga.includes(p.id)).id))}:K,ev,false);abschluss(K,T)}
   K.gespielt=null;K.turnier=null;K.termin++;
   if(K.termin>=TERMINE.length){
     K.termin=0;K.liga=liste(K).slice(0,8).map(p=>p.id);const wm=K.news.find(n=>n.ev==='wm');if(wm&&!K.liga.includes(wm.c))K.liga[7]=wm.c;const r=rang(K);if(K.karteBis===K.jahr&&r<=64)K.karteBis++;
     K.jahr++;K.wmPlatz=false;K.geld=Math.round(K.geld*.55);for(const w of K.welt){w.g=Math.round(w.g*.55);if(!K.m||K.m.talent?.id!==w.id)w.s=+Math.max(7.2,Math.min(17.5,w.s-.12+(Math.random()-.5)*.7)).toFixed(2)}return'jahr'}
   return'monat'}
-if(typeof module!=='undefined')module.exports={neueNamen,nameVon,EVENTS,TERMINE,neueKarriere,liste,rang,gesperrt,neuesTurnier,paare,meinGegner,rundeSpielen,meinAbschluss,terminWeiter,champion,format,formatText,rundenName,hatKarte,ligaTabelle,streuung};
+if(typeof module!=='undefined')module.exports={eventsJetzt,slamStand,wmTitel,verteidigt,eigenes,neueNamen,nameVon,EVENTS,TERMINE,neueKarriere,liste,rang,gesperrt,neuesTurnier,paare,meinGegner,rundeSpielen,meinAbschluss,terminWeiter,champion,format,formatText,rundenName,hatKarte,ligaTabelle,streuung};

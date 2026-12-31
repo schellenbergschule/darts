@@ -1,12 +1,12 @@
 // Ansicht am Oche: zielen, ruhige Hand, Pfeile, Ablauf des Matches.
 class Oche{
-  constructor(sp,{saetze,legs,stufe,stimmung,training,uebung}){
-    Object.assign(this,{sp,stufe:STUFEN[stufe],training:training||!!uebung,stimmung,uebung,A:sp.auftrag||{}});this.W=this.A.werte||{score:0,doppel:0,nerven:0,kondi:0,mat:1,energie:100};training=this.training;this.m=new Match({saetze,legs});this.pfeile=[];this.flug=null;this.ziel=null;this.zoom=1;this.fx=0;this.fy=0;this.warte=.2;this.zwei=!!this.A.zwei;this.schlucke=[0,0];this.schluckLeg=[0,0];this.t=0;
+  constructor(sp,{saetze,legs,stufe,stimmung,training,uebung,regel}){
+    Object.assign(this,{sp,stufe:STUFEN[stufe],training:training||!!uebung,stimmung,uebung,A:sp.auftrag||{}});this.W=this.A.werte||{score:0,doppel:0,nerven:0,kondi:0,mat:1,energie:100};training=this.training;this.m=new Match({saetze,legs,regel});this.pfeile=[];this.flug=null;this.ziel=null;this.zoom=1;this.fx=0;this.fy=0;this.warte=.2;this.zwei=!!this.A.zwei;this.schlucke=[0,0];this.schluckLeg=[0,0];this.t=0;
     $('hud').hidden=false;$('schluck').hidden=!!training;$('gastzeile').hidden=!!training;$('n0').textContent=sp.prof.name;$('n1').textContent=sp.gegner.name;this.tafel();
     sp.hinweis(sp.touch?'Finger auflegen, zielen, im ruhigen Moment loslassen':'Maustaste halten, zielen, im ruhigen Moment loslassen',7);
     if(!training)Gesang.start(this);if(!training&&!this.zwei)this.ausbullen(Math.random()<.5?0:1);
   }
-  ende(){this.feier=null;Gesang.stopp();$('hud').hidden=true;$('hud').className='';this.sp.hinweis('')}
+  ende(){this.feier=null;$('blitz').textContent='';Gesang.stopp();$('hud').hidden=true;$('hud').className='';this.sp.hinweis('')}
   dran(){return this.training||this.zwei||this.m.am===0}
   hand(){return this.zwei?this.A.hand[this.m.am]:this.stufe.hand}
   laune(){return this.zwei?Zwei.laune[this.m.am]:this.stimmung}
@@ -17,13 +17,21 @@ class Oche{
   bullWurf(f,t){const B=this.bull,i=this.m.am,d=hyp(f.x,f.y);B.mm[i]=d;B.zone[i]=t.v===50?2:t.n===25?1:0;Ton.jubel(B.zone[i]?.7:.25,1.2);this.sp.ruf(B.zone[i]===2?'Bullseye!':`${Math.round(d)} mm daneben`,1.2);this.warte=1.4;
     const j=1-i;if(B.mm[j]==null)this.naechst='bull';else if(B.zone[0]&&B.zone[0]===B.zone[1])this.naechst='bullneu';else{B.sieger=B.zone[0]!==B.zone[1]?(B.zone[0]>B.zone[1]?0:1):B.mm[0]<=B.mm[1]?0:1;this.naechst='bullende';this.warte=1.7}this.tafel()}
   // Wer das erste Leg beginnt
-  beginnt(i){const m=this.m;m.am=m.legStart=m.satzStart=i;this.tafel();this.sp.ruf(`${i?this.sp.gegner.name:this.sp.prof.name} beginnt`,1.8);this.warte=i&&!this.zwei?1.8:1;Ton.sag('Game on!',{lang:'en-GB',rate:1.05})}
+  beginnt(i){const m=this.m;m.am=m.legStart=m.satzStart=i;this.tafel();this.sp.ruf(`${i?this.sp.gegner.name:this.sp.prof.name} beginnt`,1.8);this.warte=i&&!this.zwei?1.8:1;Ton.sag('Game on!',{lang:'en-GB',rate:1.05});if(this.A.regelText)this.sp.hinweis(this.A.regelText,6)}
+  // Blitz: für jeden Dart läuft die Uhr. Wer gerade zielt, wirft beim Ablaufen automatisch.
+  uhr(dt){const e=$('blitz');if(this.bull||!this.dran()||!this.bereit()){this.rest=this.m.blitz;if(!this.flug||this.bull)e.textContent='';return}
+    const v=Math.ceil(this.rest);this.rest-=dt;const n=Math.ceil(this.rest);e.textContent=Math.max(0,n);e.className=n<3?'knapp':'';if(n<v&&n<3&&n>0)Ton.ton?.(880,.07,.1,'square',0);
+    if(this.rest<=0){this.rest=this.m.blitz;if(this.ziel&&this.ziel.t>=.25)this.hoch();else{this.abbruch();this.sp.ruf('Zu langsam!',1);this.verbuche({x:0,y:0,wer:this.m.am},{n:0,m:0,v:0})}}}
+  // Der Gegner wirft schnell, solange nichts passieren kann. Kann er auschecken oder den 9-Darter schaffen, bleibt es langsam.
+  rasch(){const m=this.m;return m.am===1&&!this.dran()&&!this.bull&&!(m.drin[1]&&weg(m.rest[1],3-m.darts.length))&&!Neun.chance(m,1)}
+  // Antippen, während der Gegner dran ist: seine Aufnahme läuft im Zeitraffer
+  vor(){const m=this.m;if(m.am===1&&!this.dran()&&!this.bull&&!this.feier&&m.sieger<0)this.eile=true}
   bereit(){return!this.feier&&this.dran()&&!this.flug&&!this.fall&&this.warte<=0&&this.m.sieger<0&&this.m.darts.length<3}
   mess(b,h){this.b=b;this.h=h;const oben=h<520&&b>h?0:Math.min(86,h*.2);this.k=Math.min((h-oben)*.94,b*.94)/2/RAD.rand;this.cx=b/2;this.cy=oben+(h-oben)/2}
   // Bildschirm <-> Millimeter unter Berücksichtigung des Zooms
   zuMM(x,y){return[(x-this.cx)/(this.k*this.zoom)+this.fx*(1-1/this.zoom),(y-this.cy)/(this.k*this.zoom)+this.fy*(1-1/this.zoom)]}
   zuPx(x,y){return[this.cx+(x-this.fx*(1-1/this.zoom))*this.k*this.zoom,this.cy+(y-this.fy*(1-1/this.zoom))*this.k*this.zoom]}
-  runter(x,y,finger){if(this.feier){if(this.feier.t>2.5)this.feier.t=99;return}if(!this.bereit()||this.ziel)return;const v=finger?Math.min(84,this.h*.2):0,[mx,my]=this.zuMM(x,y-v);if(hyp(mx,my)>330)return;this.ziel={x:mx,y:my,px:x,py:y,t:0,p:Math.random()*9};$('hud').className='zielt';$('ruf').className='';this.fx=klemm(mx,-200,200);this.fy=klemm(my,-200,200);this.sp.hinweis('')}
+  runter(x,y,finger){if(this.feier){if(this.feier.t>2.5)this.feier.t=99;return}if(!this.bereit())this.vor();if(!this.bereit()||this.ziel)return;const v=finger?Math.min(84,this.h*.2):0,[mx,my]=this.zuMM(x,y-v);if(hyp(mx,my)>330)return;this.ziel={x:mx,y:my,px:x,py:y,t:0,p:Math.random()*9};$('hud').className='zielt';$('ruf').className='';this.fx=klemm(mx,-200,200);this.fy=klemm(my,-200,200);this.sp.hinweis('')}
   bewege(x,y){const z=this.ziel;if(!z)return;const k=this.k*this.zoom;z.x+=(x-z.px)/k;z.y+=(y-z.py)/k;z.px=x;z.py=y}
   hoch(){const z=this.ziel;if(!z)return;this.ziel=null;$('hud').className='';
     if(z.t<.25){this.sp.hinweis('Länger halten: der Ring zeigt, wie ruhig deine Hand ist',3);return}
@@ -31,11 +39,11 @@ class Oche{
     const s=this.streu(z);this.werfen(x+gauss()*s,y+gauss()*s)}
   abbruch(){this.ziel=null;$('hud').className=''}
   // Alles, was die Hand ruhiger oder nervöser macht
-  druckFaktor(){const W=this.W,m=this.m,u=this.uebung,dop=u?u.ziele[u.n]?.m===2&&u.art!=='nerven':!this.training&&m.aufDoppel();
-    let d=u?(u.art==='nerven'?1.6:1):this.training?1:m.matchdart()?1.5:dop?1.2:1,f=1+(d-1)*(1-.08*W.nerven);
-    f*=(dop?1-.045*W.doppel:1-.035*W.score)*W.mat;if(W.energie<50)f*=1+(50-W.energie)/50*.25;f*=1+(W.krank||0);
+  druckFaktor(){const W=this.W,m=this.m,u=this.uebung,dop=u?u.ziele[u.n]?.m===2&&u.art!=='nerven':!this.training&&(m.aufDoppel()||!m.drin[m.am]);
+    let d=u?(u.art==='nerven'?1.6:1):this.training?1:m.matchdart()?1.5:dop&&m.drin[m.am]?1.2:1,f=1+(d-1)*(1-.08*W.nerven);
+    f*=(dop?1-.045*W.doppel:1-.035*W.score)*W.mat;if(W.energie<50)f*=1+(50-W.energie)/50*.25;f*=1+(W.krank||0);f*=this.A.hand2||1;
     if(!this.training&&m.legNr===1){f*=1-.22*this.laune()/100;f*=1-.14*(this.A.warm||0);if(this.A.konter===-1)f*=1.1;if(this.A.konter===2)f*=.95}
-    if(this.schlucke[m.am]>0)f*=.75;return Math.max(.3,f)}
+    f=Math.max(.3,f);return this.schlucke[m.am]>0?f*.25:f}// ein Schluck: drei Darts lang 75 % ruhiger
   // Schwanken in mm: atmet ein und aus, nach fünf Sekunden wird der Arm müde
   amp(z){const a=1+.76*Math.cos(z.t*2*PI/2.3);return 8.4*this.hand()*this.druckFaktor()*a*(1+Math.max(0,z.t-5-.4*this.W.kondi)*.3)}
   // Reststreuung beim Loslassen: kleiner, wenn die Hand ruhig ist
@@ -48,13 +56,13 @@ class Oche{
     if(this.training){$('r0').textContent=this.m.darts.reduce((a,d)=>a+d.v,0);$('s0').textContent='Übungsboard';$('weg').textContent='';$('z0').classList.add('dran');$('wurf').textContent=m.darts.map(kurz).join('  ');return}
     for(const i of s){$('r'+i).textContent=m.rest[i];$('s'+i).textContent=(m.saetze>1?`Sätze ${m.sets[i]} · `:'')+(m.saetze>1||m.legsProSatz>1?`Legs ${m.legs[i]} · `:'')+'Ø '+m.schnitt(i).toFixed(1).replace('.',',');$('z'+i).classList.toggle('dran',m.am===i)}
     if(this.bull){const B=this.bull;for(const i of s)$('s'+i).textContent=B.mm[i]==null?'Ausbullen':B.zone[i]===2?'Bullseye':B.zone[i]===1?`Im 25er-Ring, ${Math.round(B.mm[i])} mm`:`${Math.round(B.mm[i])} mm daneben`;$('weg').textContent='Ziel: Bullseye. Wer näher dran ist, beginnt.';$('wurf').textContent='';$('schluck').disabled=true;return}
-    const w=weg(m.rest[m.am],3-m.darts.length);$('weg').textContent=w&&m.sieger<0&&m.darts.length<3?'Weg zum Finish: '+w.w.map(kurz).join('  '):'';
+    const w=m.drin[m.am]&&weg(m.rest[m.am],3-m.darts.length);$('weg').textContent=!m.drin[m.am]?'Erst ein Doppel treffen, dann zählen die Punkte':w&&m.sieger<0&&m.darts.length<3?'Weg zum Finish: '+w.w.map(kurz).join('  '):'';
     $('wurf').textContent=m.darts.map(d=>d.bounce?'Bouncer':kurz(d)).join('  ');$('schluck').disabled=!((m.am===0||this.zwei)&&this.schluckLeg[m.am]!==m.legNr);
   }
-  schluck(){const m=this.m;if(this.training||this.bull||(m.am!==0&&!this.zwei)||m.sieger>=0||this.schluckLeg[m.am]===m.legNr)return;this.schluckLeg[m.am]=m.legNr;this.schlucke[m.am]=6;this.sp.ruf('Ruhige Hand für sechs Darts',1.4);Ton.ton(300,.12,.15,'sine',0,null,500);this.tafel()}
+  schluck(){const m=this.m;if(this.training||this.bull||(m.am!==0&&!this.zwei)||m.sieger>=0||this.schluckLeg[m.am]===m.legNr)return;this.schluckLeg[m.am]=m.legNr;this.schlucke[m.am]=3;this.sp.ruf('75 % ruhigere Hand für drei Darts',1.4);Ton.ton(300,.12,.15,'sine',0,null,500);this.tafel()}
   ansage(text,sprich,gross){Gesang.leise=1.5;this.sp.ruf(text,gross?2.2:1.35,gross);if(sprich)Ton.sag(sprich,{lang:'en-GB',rate:gross?.8:1.05,pitch:gross?1.3:1})}
   // Bessere Darts prallen seltener ab: Messing 1,3, Meister-Set 0,5
-  guete(wer){return this.A.werte&&!wer?.5+(this.W.mat-.91)/.09*.8:1}
+  guete(wer){return this.A.werte&&!wer?.5+(this.W.mat-.7)/.3*.8:1}
   abgeprallt(f){this.fall={...f,t:0,r:Math.random()<.5?-1:1};Ton.pling();Ton.raunen();this.sp.ruf('Bouncer!',1.3);Ton.sag('Bouncer!',{lang:'en-GB'})}
   gelandet(f,bounce){
     if(!bounce&&!this.training&&prallt(f.x,f.y,this.guete(f.wer)))return this.abgeprallt(f);
@@ -69,8 +77,8 @@ class Oche{
     if(this.schlucke[wer]>0)this.schlucke[wer]--;
     const e=m.wirf(t);this.tafel();
     if(e.typ==='dart'&&Neun.chance(m)){const n=9-m.legDarts[wer];Ton.jubel(n===1?.9:.6,1.2);Ton.publikum(n===1?.015:.05,.6);this.sp.ruf(n===1?'Noch einer!':'Noch zwei!',1);this.warte=fremd?1.1:.5;return}
-    if(e.typ==='dart'){if(m.legDarts[wer]>6)Ton.publikum(.16,.5);this.warte=fremd?.62:.12;if(e.punkte===120)Ton.publikum(.4,.2);return}
-    this.naechst=e.typ;this.warte=1.5;Ton.publikum(.16,.8);
+    if(e.typ==='dart'){if(m.legDarts[wer]>6)Ton.publikum(.16,.5);this.warte=fremd?(this.rasch()?.18:m.blitz?.4:.62):.12;if(e.punkte===120)Ton.publikum(.4,.2);return}
+    this.naechst=e.typ;this.warte=e.typ!=='aufnahme'?1.5:e.punkte>=100?1.3:fremd?.8:.95;Ton.publikum(.16,.8);
     const n=wer?this.sp.gegner.name:this.sp.prof.name;
     if(e.neun){if(!wer){const b=this.sp.bilanz;b.neun=(b.neun||0)+1;merke('bilanz',b)}Neun.starte(this,wer);this.feier.typ=e.typ;this.naechst=null;if(!wer)Regal.gib('neun')}
     else if(e.typ==='bust'){this.ansage('Überworfen','No score');fremd?0:Ton.buh()}
@@ -79,10 +87,11 @@ class Oche{
       if(e.typ!=='match'&&!fremd)Gesang.feiern();if(e.typ==='match')this.warte=3.4}
   }
   tick(dt){
-    this.t+=dt;if(!this.training)Gesang.tick(dt,this);if(this.feier){Neun.tick(this,dt);return}if(this.ziel)this.ziel.t+=dt;this.funkeln=Math.max(0,(this.funkeln||0)-dt*.4);
+    this.t+=dt;if(!this.training)Gesang.tick(dt,this);if(this.feier){Neun.tick(this,dt);return}if(this.ziel)this.ziel.t+=dt;if(this.eile){if(this.m.am!==1||this.bull||this.m.sieger>=0)this.eile=false;else dt*=8}this.funkeln=Math.max(0,(this.funkeln||0)-dt*.4);
     const z=this.ziel?(this.h<520?2.3:1.75):1;this.zoom+=(z-this.zoom)*Math.min(1,dt*7);
     if(this.fall){this.fall.t+=dt/.95;if(this.fall.t>=1){const f=this.fall;this.fall=null;this.gelandet(f,1)}return}
-    if(this.flug){this.flug.t+=dt/.24;if(this.flug.t>=1){const f=this.flug;this.flug=null;this.gelandet(f)}return}
+    if(this.flug){this.flug.t+=dt/(this.rasch()?.15:.24);if(this.flug.t>=1){const f=this.flug;this.flug=null;this.gelandet(f)}return}
+    if(this.m.blitz)this.uhr(dt);
     if(this.warte>0){this.warte-=dt;if(this.warte>0)return;
       if(this.naechst){const n=this.naechst;this.naechst=null;
         if(n==='bull'){this.m.am^=1;this.warte=.5;this.tafel();this.sp.ruf(`${this.werfer()} ist dran`,1);return}
@@ -92,7 +101,7 @@ class Oche{
         if(n==='uebung'){const u=this.uebung;u.fertig(klemm(u.summe/u.ziele.length/{score:.55,doppel:.42,nerven:.5,warm:.45}[u.art],0,1));return}
         if(n==='training'){this.m.darts=[];this.tafel();return}
         if(n==='match'){this.sp.matchEnde(this.m);return}
-        this.m.weiter(n);if(n==='satz'||n==='leg')this.schlucke=[0,0];this.warte=this.zwei?.55:this.m.am?.9:.15;this.tafel();if(this.zwei&&!this.m.matchdart())this.sp.ruf(`${this.m.am?this.sp.gegner.name:this.sp.prof.name} ist dran`,1);if(Neun.chance(this.m)){this.sp.ruf('9-Darter-Chance!',1.8,1);Ton.raunen();Ton.publikum(.08,1);this.warte=1.6}
+        this.m.weiter(n);if(n==='satz'||n==='leg')this.schlucke=[0,0];this.warte=this.zwei?.55:this.m.am?(this.rasch()?.35:.9):.15;if(this.m.am&&!this.zwei&&!Oche.gezeigt){Oche.gezeigt=1;this.sp.hinweis(this.sp.touch?'Tippen: Gegner im Zeitraffer':'Klick oder Leertaste: Gegner im Zeitraffer',4)}this.tafel();if(this.zwei&&!this.m.matchdart())this.sp.ruf(`${this.m.am?this.sp.gegner.name:this.sp.prof.name} ist dran`,1);if(Neun.chance(this.m)){this.sp.ruf('9-Darter-Chance!',1.8,1);Ton.raunen();Ton.publikum(.08,1);this.warte=1.6}
         if((this.zwei||this.m.am===0)&&this.m.matchdart())this.ansage(this.zwei?`Matchdart ${this.m.am?this.sp.gegner.name:this.sp.prof.name}!`:'Matchdart!','');return}}
     if(!this.dran()&&this.bull){const s=this.sp.gegner.streu;this.werfen(gauss()*s,gauss()*s);return}
     if(!this.dran()&&this.m.sieger<0){const[x,y]=computerWurf(this.m,this.sp.gegner.streu*((this.A.konter===1&&this.m.legNr===1?1.14:1)*(this.A.charakter==='nervoes'&&this.m.matchdart()?1.15:1)));this.werfen(x,y)}
@@ -106,7 +115,7 @@ class Oche{
     if(this.funkeln>0&&!ruhig){c.fillStyle=`rgba(255,250,200,${.16*this.funkeln*(.5+.5*Math.sin(t*24))})`;c.fillRect(0,0,b,h)}
     const R=290*k;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(ox+8*k,oy+14*k,R,0,7);c.fill();c.drawImage(this.brett,ox-R,oy-R,2*R,2*R);
     // Hilfe: Zielfeld leuchtet, wenn du dran bist
-    if((!this.training||this.uebung)&&this.bereit()){const w=this.uebung?this.uebung.ziele[this.uebung.n]:this.bull?{n:25,m:2,v:50}:ratZiel(this.m.rest[this.m.am],3-this.m.darts.length),p=zielPunkt(w),[x,y]=this.zuPx(...p);c.strokeStyle=`rgba(255,244,150,${.55+.3*Math.sin(t*4)})`;c.lineWidth=2.5;c.beginPath();if(w.n===25)c.arc(ox,oy,RAD[w.m===2?'bull':'b25']*k+2,0,7);else{const i=SEG.indexOf(w.n),a=(i*18-99)*PI/180,[r0,r1]=w.m===3?[99,107]:w.m===2?[162,170]:[107,162];c.arc(ox,oy,r1*k,a,a+PI/10);c.arc(ox,oy,r0*k,a+PI/10,a,true);c.closePath()}c.stroke()}
+    if((!this.training||this.uebung)&&this.bereit()){const w=this.uebung?this.uebung.ziele[this.uebung.n]:this.bull?{n:25,m:2,v:50}:this.m.ziel(),p=zielPunkt(w),[x,y]=this.zuPx(...p);c.strokeStyle=`rgba(255,244,150,${.55+.3*Math.sin(t*4)})`;c.lineWidth=2.5;c.beginPath();if(w.n===25)c.arc(ox,oy,RAD[w.m===2?'bull':'b25']*k+2,0,7);else{const i=SEG.indexOf(w.n),a=(i*18-99)*PI/180,[r0,r1]=w.m===3?[99,107]:w.m===2?[162,170]:[107,162];c.arc(ox,oy,r1*k,a,a+PI/10);c.arc(ox,oy,r0*k,a+PI/10,a,true);c.closePath()}c.stroke()}
     for(const f of this.pfeile){const[x,y]=this.zuPx(f.x,f.y);this.pfeil(c,x,y,k,this.flights()[f.wer],1)}
     if(this.fall){// zurück zum Werfer und auf den Boden
       const f=this.fall,q=f.t,[x,y]=this.zuPx(f.x,f.y);c.save();c.translate(x+f.r*q*b*.07,y-Math.sin(Math.min(1,q*2.2)*PI)*h*.05+q*q*h*1.15);c.rotate(f.r*q*(ruhig?1:5.5));this.pfeil(c,0,0,k*(1+q*1.1),this.flights()[f.wer],0);c.restore();
